@@ -51,10 +51,19 @@
     return d === 0;
   }
 
+  const DUMMY_SALT = "AAAAAAAAAAAAAAAAAAAAAA==";
+  const DUMMY_HASH = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
   async function passwordMatches(officer, password) {
     if (!officer || !officer.salt || !officer.hash) return false;
     const hashed = await hashPassword(String(password || ""), officer.salt);
     return sameHash(hashed.hash, officer.hash);
+  }
+
+  async function credentialsMatch(officer, password) {
+    const eligible = officer && officer.salt && officer.hash && (officer.role === "R4" || officer.role === "R5");
+    const matches = await passwordMatches(eligible ? officer : { salt: DUMMY_SALT, hash: DUMMY_HASH }, password);
+    return !!(eligible && matches);
   }
 
   function passwordProblems(password, confirm) {
@@ -169,6 +178,7 @@
     hashPassword: hashPassword,
     sameHash: sameHash,
     passwordMatches: passwordMatches,
+    credentialsMatch: credentialsMatch,
     passwordProblems: passwordProblems,
     passwordMessage: passwordMessage,
     setPassword: setPassword,

@@ -2,7 +2,11 @@
 
 Alliance wiki for [KOZ] Chaos, Top Lords Kingdom 127.
 
-Live site: https://kozchaos.github.io/wiki/
+Live site: https://wagnermsc2014-ux.github.io/wiki/
+
+Council (R4 and R5): https://wagnermsc2014-ux.github.io/wiki/staff/
+
+Officers sign in with their game nickname. The first visit replaces the initial password before the council opens. Branch practice is in `docs/BRANCHING.md`.
 
 ## How it's built
 
@@ -17,9 +21,16 @@ Build locally:
 pip install -r requirements.txt
 python3 build.py . template.html _site/index.html --files
 cp -r assets _site/assets
+cp -r staff _site/staff
 ```
 
-Then open `_site/index.html` in a browser.
+Then open `_site/index.html` in a browser. The council is `_site/staff/`.
+
+Regression tests:
+
+```
+node tests/regression.cjs
+```
 
 GitHub Actions (`.github/workflows/deploy.yml`) builds the site on every pull request to check it still builds, and publishes it to GitHub Pages when `main` changes.
 

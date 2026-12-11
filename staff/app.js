@@ -67,7 +67,13 @@
   }
 
   function writeSession(officer) {
-    session = { id: officer.id, name: officer.name, role: officer.role };
+    session = {
+      id: officer.id,
+      name: officer.name,
+      role: officer.role,
+      title: officer.title || "",
+      mustChangePassword: !!officer.mustChangePassword
+    };
     sessionStorage.setItem(SESSION, JSON.stringify(session));
   }
 
@@ -367,18 +373,19 @@
 
   function viewLogin() {
     const officers = db.officers.slice().sort(function (a, b) { return a.role < b.role ? 1 : a.role > b.role ? -1 : a.name.localeCompare(b.name, "pt"); });
-    const select = el("select", { name: "officer", required: true });
+    const list = el("datalist", { id: "officer-names" });
     officers.forEach(function (o) {
-      select.append(el("option", { value: o.id }, [o.name + " · " + o.role]));
+      list.append(el("option", { value: o.name }, [o.role + (o.title ? " · " + o.title : "")]));
     });
     return el("div", { class: "gate" }, [
       banner(),
       el("main", {}, [
-        el("form", { class: "card stack", style: "width:min(440px,100%)", onsubmit: onLogin }, [
+        el("form", { class: "card stack", style: "width:min(460px,100%)", onsubmit: onLogin }, [
           notice(),
           el("h1", {}, ["Entrar"]),
-          el("p", { class: "lead" }, ["Somente R4 e R5. A senha é a definida no conselho."]),
-          field("Oficial", select),
+          el("p", { class: "lead" }, ["Use o nickname do jogo. No primeiro acesso a senha é Koz123$. Antes de abrir o conselho, você escolhe a sua senha."]),
+          field("Nickname", el("input", { name: "nickname", autocomplete: "username", required: true, list: "officer-names", autocapitalize: "none", spellcheck: "false" })),
+          list,
           field("Senha", el("input", { name: "password", type: "password", autocomplete: "current-password", required: true })),
           el("button", { class: "primary", type: "submit" }, ["Entrar"])
         ])
@@ -389,22 +396,65 @@
   async function onLogin(e) {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const officer = db.officers.find(function (o) { return o.id === fd.get("officer"); });
+    const officer = KozAuth.findOfficer(db, fd.get("nickname"), KozStore);
     const btn = e.target.querySelector("button");
     btn.disabled = true;
     if (!officer || (officer.role !== "R4" && officer.role !== "R5")) {
-      ui.notice = { type: "err", text: "Oficial não encontrado." };
+      ui.notice = { type: "err", text: "Nickname não encontrado entre os R4 e R5." };
       render();
       return;
     }
-    const hashed = await hashPassword(String(fd.get("password") || ""), officer.salt);
-    if (!sameHash(hashed.hash, officer.hash)) {
+    if (!(await KozAuth.passwordMatches(officer, String(fd.get("password") || "")))) {
       ui.notice = { type: "err", text: "Senha incorreta." };
       render();
       return;
     }
     writeSession(officer);
-    go("#/painel", "Bem-vindo ao conselho, " + officer.name + ".");
+    if (officer.mustChangePassword) {
+      ui.notice = null;
+      if (location.hash !== "#/bem-vindo") location.hash = "#/bem-vindo";
+      render();
+      return;
+    }
+    go("#/painel", "Bem-vindo de volta, " + officer.name + ".");
+  }
+
+  function viewWelcome() {
+    const me = db.officers.find(function (o) { return o.id === session.id; }) || session;
+    const role = me.title ? me.role + ", " + me.title : me.role;
+    return el("div", { class: "gate" }, [
+      banner(),
+      el("main", {}, [
+        el("form", { class: "card stack", style: "width:min(480px,100%)", onsubmit: onWelcome }, [
+          notice(),
+          el("h1", {}, ["Bem-vindo, " + me.name]),
+          el("p", { class: "lead" }, ["Você entra como " + role + ". Esta é a sua primeira entrada no conselho. A senha inicial vale só até aqui. Escolha a sua senha para ver o desempenho e as infrações."]),
+          field("Nova senha", el("input", { name: "next", type: "password", autocomplete: "new-password", required: true, minlength: "8" })),
+          field("Confirmar nova senha", el("input", { name: "confirm", type: "password", autocomplete: "new-password", required: true, minlength: "8" })),
+          el("div", { class: "row" }, [
+            el("button", { class: "primary", type: "submit" }, ["Entrar no conselho"]),
+            el("button", { type: "button", class: "ghost", onclick: logout }, ["Sair"])
+          ])
+        ])
+      ])
+    ]);
+  }
+
+  async function onWelcome(e) {
+    e.preventDefault();
+    const me = db.officers.find(function (o) { return o.id === session.id; });
+    const fd = new FormData(e.target);
+    const btn = e.target.querySelector("button.primary");
+    if (btn) btn.disabled = true;
+    const result = await KozAuth.setPassword(me, String(fd.get("next") || ""), String(fd.get("confirm") || ""));
+    if (!result.ok) {
+      ui.notice = { type: "err", text: KozAuth.passwordMessage(result.problems) };
+      render();
+      return;
+    }
+    saveDb();
+    writeSession(me);
+    go("#/painel", "Senha definida. Bem-vindo ao conselho, " + me.name + ".");
   }
 
   function bars(items) {
@@ -1248,7 +1298,7 @@
       el("p", { class: "lead" }, ["Depois de criar o R4, baixe a cópia e envie a ele. A senha é a que você definir aqui."]),
       el("div", { class: "fields" }, [
         field("Nome", el("input", { name: "name", required: true, maxlength: "80" })),
-        field("Senha", el("input", { name: "password", type: "password", required: true, minlength: "6", autocomplete: "new-password" })),
+        field("Senha inicial", el("input", { name: "password", type: "password", required: true, minlength: "8", autocomplete: "new-password" })),
         field("Cargo", el("select", { name: "role" }, [el("option", { value: "R4" }, ["R4"]), el("option", { value: "R5" }, ["R5"])]))
       ]),
       el("button", { class: "primary", type: "submit" }, ["Adicionar oficial"])
@@ -1286,15 +1336,16 @@
     const name = String(fd.get("name") || "").trim();
     const password = String(fd.get("password") || "");
     const role = String(fd.get("role") || "");
-    if (!name || password.length < 6) return fail("Nome e senha com pelo menos 6 caracteres.");
+    const problems = KozAuth.passwordProblems(password, password);
+    if (!name || problems.length) return fail(name ? KozAuth.passwordMessage(problems) : "Informe o nome do oficial.");
     if (role !== "R4" && role !== "R5") return fail("O cargo é R4 ou R5.");
     if (db.officers.some(function (o) { return KozStore.normName(o.name) === KozStore.normName(name); })) return fail("Já existe um oficial com esse nome.");
     const btn = e.target.querySelector("button");
     btn.disabled = true;
     const hashed = await hashPassword(password);
-    db.officers.push({ id: KozStore.newId(), name: name, role: role, salt: hashed.salt, hash: hashed.hash, passAt: new Date().toISOString() });
+    db.officers.push({ id: KozStore.newId(), name: name, role: role, title: "", salt: hashed.salt, hash: hashed.hash, mustChangePassword: true, passAt: new Date().toISOString() });
     saveDb();
-    ui.notice = { type: "ok", text: name + " entrou como " + role + ". Baixe a cópia e envie para esse oficial." };
+    ui.notice = { type: "ok", text: name + " entrou como " + role + ". No primeiro acesso essa senha é trocada." };
     render();
   }
 
@@ -1317,8 +1368,10 @@
     localStorage.removeItem(KEY);
     session = null;
     sessionStorage.removeItem(SESSION);
-    db = null;
-    ui.notice = { type: "ok", text: "Conselho apagado deste navegador." };
+    db = KozStore.emptyDb();
+    if (rosterSeed) KozAuth.applyRoster(db, rosterSeed, KozStore);
+    saveDb();
+    ui.notice = { type: "ok", text: "Conselho deste navegador apagado. Os oficiais voltam ao primeiro acesso." };
     render();
   }
 
@@ -1328,8 +1381,8 @@
       el("p", { class: "lead" }, ["A nova senha vale neste navegador. Para os outros oficiais receberem a senha nova, eles precisam juntar uma cópia baixada depois da troca."]),
       el("form", { class: "card", style: "max-width:460px", onsubmit: onPassword }, [
         field("Senha atual", el("input", { type: "password", name: "current", autocomplete: "current-password", required: true })),
-        field("Nova senha", el("input", { type: "password", name: "next", autocomplete: "new-password", required: true, minlength: "6" })),
-        field("Confirmar nova senha", el("input", { type: "password", name: "confirm", autocomplete: "new-password", required: true, minlength: "6" })),
+        field("Nova senha", el("input", { type: "password", name: "next", autocomplete: "new-password", required: true, minlength: "8" })),
+        field("Confirmar nova senha", el("input", { type: "password", name: "confirm", autocomplete: "new-password", required: true, minlength: "8" })),
         el("button", { class: "primary", type: "submit" }, ["Guardar senha"])
       ])
     ]);
@@ -1341,15 +1394,11 @@
     const me = db.officers.find(function (o) { return o.id === session.id; });
     const btn = e.target.querySelector("button");
     btn.disabled = true;
-    const current = await hashPassword(String(fd.get("current") || ""), me.salt);
-    if (!sameHash(current.hash, me.hash)) return fail("A senha atual não confere.");
-    const next = String(fd.get("next") || "");
-    if (next.length < 6 || next !== fd.get("confirm")) return fail("A nova senha precisa ter 6 caracteres e ser igual nos dois campos.");
-    const hashed = await hashPassword(next);
-    me.salt = hashed.salt;
-    me.hash = hashed.hash;
-    me.passAt = new Date().toISOString();
+    if (!(await KozAuth.passwordMatches(me, String(fd.get("current") || "")))) return fail("A senha atual não confere.");
+    const result = await KozAuth.setPassword(me, String(fd.get("next") || ""), String(fd.get("confirm") || ""));
+    if (!result.ok) return fail(KozAuth.passwordMessage(result.problems));
     saveDb();
+    writeSession(me);
     ui.notice = { type: "ok", text: "Senha atualizada." };
     render();
   }
@@ -1369,8 +1418,9 @@
     const caret = document.activeElement && document.activeElement.selectionStart;
     let node;
     try {
-      if (!db) node = viewGate();
+      if (!db || !db.officers.length) node = viewGate();
       else if (!session || !db.officers.some(function (o) { return o.id === session.id; })) node = viewLogin();
+      else if (session.mustChangePassword) node = viewWelcome();
       else if (route().name === "oficiais" && session.role !== "R5") {
         node = shell(el("div", {}, [
           el("h1", {}, ["Só o R5 gere oficiais"]),
@@ -1404,6 +1454,33 @@
     return viewPainel();
   }
 
+  let rosterSeed = null;
+
+  async function ensureRoster() {
+    db = loadDb() || KozStore.emptyDb();
+    try {
+      const res = await fetch("seed.json", { cache: "no-store" });
+      if (res.ok) rosterSeed = await res.json();
+    } catch (err) {
+      rosterSeed = null;
+    }
+    if (rosterSeed) {
+      KozAuth.applyRoster(db, rosterSeed, KozStore);
+      saveDb();
+    }
+    session = readSession();
+    if (session && !db.officers.some(function (o) { return o.id === session.id; })) {
+      session = null;
+      sessionStorage.removeItem(SESSION);
+    }
+    if (session) {
+      const live = db.officers.find(function (o) { return o.id === session.id; });
+      if (live) writeSession(live);
+    }
+    if (!location.hash) history.replaceState(null, "", "#/painel");
+    render();
+  }
+
   window.addEventListener("hashchange", render);
   window.addEventListener("storage", function (e) {
     if (e.key && e.key !== KEY) return;
@@ -1411,12 +1488,5 @@
     if (next) db = next;
     render();
   });
-  if (!location.hash) history.replaceState(null, "", "#/painel");
-  db = loadDb();
-  session = readSession();
-  if (session && (!db || !db.officers.some(function (o) { return o.id === session.id; }))) {
-    session = null;
-    sessionStorage.removeItem(SESSION);
-  }
-  render();
+  ensureRoster();
 })();

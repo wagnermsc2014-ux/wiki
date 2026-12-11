@@ -1,0 +1,50 @@
+{
+  "version": "2026-12-11",
+  "iterations": 100000,
+  "officers": {
+    "r5-threetrees": {
+      "salt": "TP+db0s/5biotIBTwX3D/Q==",
+      "hash": "itq0laMQwl4JnpfU4FmTSkqPzKbme1OWznfRKjqO7GE="
+    },
+    "r4-night-lord": {
+      "salt": "sfc5dzjBonBYXbBD42mVew==",
+      "hash": "fz0c9Dw1UgeiSbQqy9Ec9/QxHYi+7jG1pXG1desnelk="
+    },
+    "r4-xaxabel": {
+      "salt": "AgVvfaux7pcp7CTt6Q4Nhw==",
+      "hash": "qHSmXy4BhFUSeJYU2watynx51qISz0bMU2A7WbvtyrQ="
+    },
+    "r4-ilorla": {
+      "salt": "dbhqIKE03vTnCelB2qtFHw==",
+      "hash": "PViWLUF10SKcDN2g92kfb9CVibbgupgNUjGCimPj7Ls="
+    },
+    "r4-leon1217": {
+      "salt": "DA2KCWc0GMeZpP88U+h1+w==",
+      "hash": "cN2560rfm1D5mU1pxxsOZUebGVRjI5qWEuKnW6g4efc="
+    },
+    "r4-iron-baron": {
+      "salt": "tJxtQIT3GKEAMSdtvu8Ucw==",
+      "hash": "9Td/Y8/zh2R7vhrLCwuCqzRJX2q1Wj/zUhob7dxss80="
+    },
+    "r4-chicoblack": {
+      "salt": "VPOwHupN4fgvs0ttnrcppg==",
+      "hash": "a/x73QhPpgfvlOe4QA5u+dTKFIRXX5vw9RqjTZj0B4I="
+    },
+    "r4-danimals": {
+      "salt": "06CDBZxT+7VLASSHVtRmYA==",
+      "hash": "BVgHyEIezckUnJxvl5hM34/5UhRLJgpDV4lhGqpitno="
+    },
+    "r4-dudeman": {
+      "salt": "M45punOVFBGl9r8wH0BU0g==",
+      "hash": "D67QZh2CvbbQOkJaCEuMG3+urjEuwnoWbSBSuoZYGZs="
+    },
+    "r4-techsean": {
+      "salt": "4j5TQ6rnWCxq5BJ8JzVbNA==",
+      "hash": "o9ib0LIvwD0xHgtcaChC4EjRTDAO3U6u5y3G0kd3IBk="
+    },
+    "r4-chicagojit": {
+      "salt": "JIq0kdIy3dcFh5X/jDX/HA==",
+      "hash": "fzFozFEw5nQgFU+82hpbwIEdhsn+3ve/07RhdKQ/IHk="
+    }
+  }
+}

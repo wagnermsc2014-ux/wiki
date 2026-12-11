@@ -21,12 +21,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Regression tests
+        run: node tests/regression.cjs
       - run: pip install -r requirements.txt
       - name: Build site
         run: |
           mkdir -p _site
           python3 build.py . template.html _site/index.html --files
           cp -r assets _site/assets
+          cp -r staff _site/staff
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

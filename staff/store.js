@@ -479,6 +479,8 @@
         exists.role = o.role;
         exists.passAt = o.passAt;
         exists.name = o.name;
+        exists.title = o.title || exists.title || "";
+        exists.mustChangePassword = !!o.mustChangePassword;
       }
     });
     const memberMap = new Map();

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Council for R4 and R5: ally performance, infraction CSV, and a roster login. The first visit asks each officer to replace the initial password.
+- Development branch guide in `docs/BRANCHING.md`. Pull requests on this copy target `main`.
+
 ## v2.0.0 (2026-12-10)
 
 - New menu: eight sections down the side on desktop, with each section's pages as tabs above the page. On phones, a Sections button under the banner opens the section list, and the page tabs wrap below it.

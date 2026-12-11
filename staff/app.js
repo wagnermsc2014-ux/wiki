@@ -372,21 +372,15 @@
   }
 
   function viewLogin() {
-    const officers = db.officers.slice().sort(function (a, b) { return a.role < b.role ? 1 : a.role > b.role ? -1 : a.name.localeCompare(b.name, "pt"); });
-    const list = el("datalist", { id: "officer-names" });
-    officers.forEach(function (o) {
-      list.append(el("option", { value: o.name }, [o.role + (o.title ? " · " + o.title : "")]));
-    });
     return el("div", { class: "gate" }, [
       banner(),
       el("main", {}, [
-        el("form", { class: "card stack", style: "width:min(460px,100%)", onsubmit: onLogin }, [
+        el("form", { class: "card stack", autocomplete: "off", style: "width:min(460px,100%)", onsubmit: onLogin }, [
           notice(),
           el("h1", {}, ["Entrar"]),
-          el("p", { class: "lead" }, ["Use o nickname do jogo. No primeiro acesso a senha é Koz123$. Antes de abrir o conselho, você escolhe a sua senha."]),
-          field("Nickname", el("input", { name: "nickname", autocomplete: "username", required: true, list: "officer-names", autocapitalize: "none", spellcheck: "false" })),
-          list,
-          field("Senha", el("input", { name: "password", type: "password", autocomplete: "current-password", required: true })),
+          el("p", { class: "lead" }, ["Digite o nickname do jogo. No primeiro acesso a senha é Koz123$. Antes de abrir o conselho, você escolhe a sua senha."]),
+          field("Nickname", el("input", { name: "council-nick", type: "text", autocomplete: "off", autocapitalize: "none", spellcheck: "false", required: true, "aria-autocomplete": "none" })),
+          field("Senha", el("input", { name: "council-secret", type: "password", autocomplete: "off", required: true })),
           el("button", { class: "primary", type: "submit" }, ["Entrar"])
         ])
       ])
@@ -396,16 +390,12 @@
   async function onLogin(e) {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const officer = KozAuth.findOfficer(db, fd.get("nickname"), KozStore);
+    const officer = KozAuth.findOfficer(db, fd.get("council-nick"), KozStore);
     const btn = e.target.querySelector("button");
     btn.disabled = true;
-    if (!officer || (officer.role !== "R4" && officer.role !== "R5")) {
-      ui.notice = { type: "err", text: "Nickname não encontrado entre os R4 e R5." };
-      render();
-      return;
-    }
-    if (!(await KozAuth.passwordMatches(officer, String(fd.get("password") || "")))) {
-      ui.notice = { type: "err", text: "Senha incorreta." };
+    const allowed = await KozAuth.credentialsMatch(officer, String(fd.get("council-secret") || ""));
+    if (!allowed) {
+      ui.notice = { type: "err", text: "Nickname ou senha incorretos." };
       render();
       return;
     }

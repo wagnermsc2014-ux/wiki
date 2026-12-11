@@ -77,6 +77,12 @@ assert(!JSON.stringify(seed).includes(auth.DEFAULT_PASSWORD), "seed stores hashe
   const spaces = auth.findOfficer(db, "  night   lord ", store);
   assert(spaces && spaces.role === "R4" && spaces.title === "Senhor da Guerra", "nickname ignores extra spaces");
   assert(auth.findOfficer(db, "Kael", store) === null, "unknown nickname");
+  assert(await auth.credentialsMatch(null, auth.DEFAULT_PASSWORD) === false, "unknown nickname is rejected");
+  assert(await auth.credentialsMatch(leader, "senha-errada") === false, "wrong password is rejected without a different signal");
+  assert(await auth.credentialsMatch(leader, auth.DEFAULT_PASSWORD) === true, "right nickname and password match");
+  const loginSource = fs.readFileSync(path.join(staff, "app.js"), "utf8");
+  assert(!loginSource.includes("officer-names") && !loginSource.includes('list: "officer-names"'), "login nickname is typed, not picked from a list");
+  assert(loginSource.includes('autocomplete: "off"'), "login fields do not ask the browser for a saved identity");
   const ilorla = store.findMember(db, { name: "ilorla" });
   const power = store.currentStat(ilorla, "power");
   const castle = store.currentStat(ilorla, "castle");

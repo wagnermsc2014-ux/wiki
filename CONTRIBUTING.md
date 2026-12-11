@@ -2,11 +2,12 @@
 
 ## Branches and pull requests
 
+Day-to-day practice for this repository is in `docs/BRANCHING.md`.
+
 - `main` is the live site. Every change to `main` publishes automatically.
-- `dev` collects changes for the next release.
-- For each change, make a short branch off `dev` (for example `content/shields-routine` or `feature/worth-knowing-box`) and open a pull request into `dev`.
-- When `dev` is ready to ship, open a release pull request from `dev` into `main`. Daniel reviews and merges releases. Nothing goes into `main` without his approval.
-- Every pull request runs the build. A red check means the site didn't build; fix that before review.
+- Do not commit on `main`. Start a short branch (`feature/`, `content/`, `fix/`, or `docs/`) and open a pull request into `main`.
+- Run `node tests/regression.cjs` before the pull request. The workflow runs that file and the site build. A red check means the change is not ready.
+- The upstream wiki at `kozchaos/wiki` still collects work on `dev` and ships a release pull request into `main`. Do not push this copy there.
 
 ## Versions
 

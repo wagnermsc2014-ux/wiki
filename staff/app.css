@@ -125,6 +125,12 @@ textarea { min-height: 110px; resize: vertical; }
   font-size: 13px;
   font-weight: 700;
 }
+.badge.office { background: #d4a63a; color: #2a1604; }
+.who-name { font-weight: 700; }
+.name-office { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.profile-facts { margin: 8px 0 0; color: var(--mute); }
+.profile-facts div { display: flex; gap: 8px; flex-wrap: wrap; }
+.profile-facts b { color: var(--ink); font-weight: 700; }
 .badge.r5 { background: light-dark(#f6e7c1, #3a3018); color: light-dark(#7a5a10, #f0d48a); }
 .badge.r4 { background: var(--tint); color: var(--red-ink); }
 .badge.inativo, .badge.observacao { background: var(--panel); border: 1px solid var(--line); color: var(--mute); }

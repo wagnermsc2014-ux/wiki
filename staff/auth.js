@@ -4,24 +4,148 @@
   else root.KozAuth = api;
 })(typeof self !== "undefined" ? self : this, function () {
   const DEFAULT_PASSWORD = "Koz123$";
-  const ROSTER_VERSION = "2026-12-11";
-  const READING_DATE = "2026-12-11";
-  const READING_AT = "2026-12-11T00:00:00.000Z";
+  const ROSTER_VERSION = "2026-12-12";
+  const READING_DATE = "2026-12-12";
+  const READING_AT = "2026-12-12T00:00:00.000Z";
   const ITERATIONS = 100000;
+  const DEFAULT_HONOR = "A Glória Aguarda";
+  const DEFAULT_POWER_TITLE = "Ainda Sem Provas";
+  const UNNAMED = {
+    "Ainda Não Nomeado": true,
+    "Ainda Não Investido": true,
+    "Ainda Sem Provas": true,
+    "A Glória Aguarda": true
+  };
 
-  // Nicknames, ranks and the member-list reading from the alliance screenshots.
+  function slug(name) {
+    return String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+
+  function ally(role, name, power, castle, extra) {
+    extra = extra || {};
+    return {
+      id: extra.id || (role.toLowerCase() + "-" + slug(name)),
+      name: name,
+      role: role,
+      title: extra.title || "",
+      power: power,
+      castle: castle,
+      kills: extra.kills == null ? null : extra.kills,
+      hearts: extra.hearts == null ? null : extra.hearts,
+      posto: extra.posto || "",
+      cargo: extra.cargo || "",
+      honra: extra.honra || DEFAULT_HONOR,
+      powerTitle: extra.powerTitle || DEFAULT_POWER_TITLE
+    };
+  }
+
+  function canLogin(role) {
+    return role === "R4" || role === "R5";
+  }
+
+  function namedText(value) {
+    if (!value || UNNAMED[value]) return "";
+    return value;
+  }
+
+  // Council offices can sign in. Everyone else is a member only.
+  // Lord profile numbers override the member-list power when both exist.
   const ROSTER = [
-    { id: "r5-threetrees", name: "ThreeTrees", role: "R5", title: "Líder", power: null, castle: null },
-    { id: "r4-night-lord", name: "Night Lord", role: "R4", title: "Senhor da Guerra", power: 39000000, castle: 23 },
-    { id: "r4-xaxabel", name: "xaxabel", role: "R4", title: "Recrutador", power: 38000000, castle: 22 },
-    { id: "r4-ilorla", name: "ilorla", role: "R4", title: "Deusa", power: 61900000, castle: 22 },
-    { id: "r4-leon1217", name: "leon1217", role: "R4", title: "Governador", power: 42400000, castle: 22 },
-    { id: "r4-iron-baron", name: "Iron Baron", role: "R4", title: "", power: 41800000, castle: 23 },
-    { id: "r4-chicoblack", name: "ChicoBlack", role: "R4", title: "", power: 46100000, castle: 21 },
-    { id: "r4-danimals", name: "Danimals", role: "R4", title: "", power: 44800000, castle: 23 },
-    { id: "r4-dudeman", name: "dudeman", role: "R4", title: "", power: 58700000, castle: 23 },
-    { id: "r4-techsean", name: "TechSean", role: "R4", title: "", power: 33800000, castle: 22 },
-    { id: "r4-chicagojit", name: "ChicagoJit", role: "R4", title: "", power: 38400000, castle: 24 }
+    ally("R5", "ThreeTrees", 65100000, 26, { id: "r5-threetrees", title: "Rei", kills: 526400, hearts: 1797, posto: "Grão-Duque Todos de Chama Sagrada", cargo: "Ainda Não Nomeado" }),
+    ally("R4", "Night Lord", 29900000, 23, { id: "r4-night-lord", title: "Senhor da Guerra", kills: 522800, hearts: 1133, posto: "Marquês Castelo Bauínia", cargo: "Ainda Não Nomeado" }),
+    ally("R4", "xaxabel", 35100000, 22, { id: "r4-xaxabel", title: "Recrutador", kills: 667900, hearts: 791, posto: "Conde Forte Águia", cargo: "Ainda Não Nomeado" }),
+    ally("R4", "ilorla", 56000000, 22, { id: "r4-ilorla", title: "Deusa", kills: 609600, hearts: 1594, posto: "Conde Forte Rouxinol", cargo: "Ainda Não Nomeado" }),
+    ally("R4", "leon1217", 26200000, 22, { id: "r4-leon1217", title: "Governador", kills: 756700, hearts: 728, posto: "Ainda Não Investido", cargo: "Cavaleiro Forte Rouxinol" }),
+    ally("R4", "Iron Baron", 49600000, 23, { id: "r4-iron-baron", kills: 59900, hearts: 603, posto: "Ainda Não Investido", cargo: "Cavaleiro Castelo Bauínia" }),
+    ally("R4", "ChicoBlack", 21000000, 21, { id: "r4-chicoblack", kills: 103400, hearts: 570, posto: "Marquês Castelo Sombra Veloz", cargo: "Ainda Não Nomeado" }),
+    ally("R4", "Danimals", 38000000, 23, { id: "r4-danimals", kills: 315500, hearts: 940, posto: "Ainda Não Investido", cargo: "Cavaleiro Todos de Chama Sagrada" }),
+    ally("R4", "dudeman", 35400000, 24, { id: "r4-dudeman", kills: 421800, hearts: 813, posto: "Ainda Não Investido", cargo: "Ainda Não Nomeado" }),
+    ally("R4", "TechSean", 30000000, 22, { id: "r4-techsean", kills: 176000, hearts: 589, posto: "Ainda Não Investido", cargo: "Cavaleiro Forte Rouxinol" }),
+    ally("R4", "ChicagoJit", 56000000, 24, { id: "r4-chicagojit", kills: 534000, hearts: 1287, posto: "Duque Condado de Ondas Azuis", cargo: "Comandante Militar", honra: "Mão de Ouro" }),
+    ally("R3", "ColeP", 31400000, 22),
+    ally("R3", "Madbone", 20200000, 21),
+    ally("R3", "Queen Leila", 24300000, 20),
+    ally("R3", "CMD JR", 16700000, 22),
+    ally("R3", "Danyxd", 20900000, 20),
+    ally("R3", "Just4fun", 47000000, 22),
+    ally("R3", "KKenny", 79600000, 24),
+    ally("R3", "Eveline1", 27900000, 20),
+    ally("R3", "Widalijo", 30800000, 21),
+    ally("R3", "hermetica", 41700000, 22),
+    ally("R3", "Bellatrix96", 19200000, 21),
+    ally("R3", "TakandTak", 33200000, 22),
+    ally("R3", "Bullstar", 19700000, 22),
+    ally("R3", "Mtn Ekul", 38800000, 22),
+    ally("R3", "TheMoi", 37500000, 21),
+    ally("R3", "Jaukibruix Altair", 17100000, 22),
+    ally("R3", "Forpils", 44600000, 23),
+    ally("R3", "Hadoolga", 11300000, 20),
+    ally("R3", "XoloToxico", 15100000, 21),
+    ally("R3", "Neshaa", 25600000, 20),
+    ally("R3", "UrADeekhole", 19400000, 24),
+    ally("R3", "LordManKingGuy", 22900000, 21),
+    ally("R3", "Royal Heinous", 33700000, 19),
+    ally("R3", "BrunoZoka", 23500000, 20),
+    ally("R2", "Synetos", 48100000, 20),
+    ally("R2", "DudefromKS", 17700000, 20),
+    ally("R2", "RandomLord", 20400000, 22),
+    ally("R2", "Winter Land", 24000000, 20),
+    ally("R2", "NewG", 21000000, 21),
+    ally("R2", "Executor 01", 21100000, 16),
+    ally("R2", "Gabriel Paulo", 29300000, 20),
+    ally("R2", "Stipid Udiot", 27500000, 22),
+    ally("R2", "Jerry love", 19100000, 21),
+    ally("R2", "The Big Dill", 12200000, 17),
+    ally("R2", "Mtkillll", 19000000, 21),
+    ally("R2", "Ready432", 16200000, 20),
+    ally("R2", "Vilkas", 22000000, 22),
+    ally("R2", "FearlessFalcon", 18200000, 20),
+    ally("R2", "CoverGirl", 17000000, 20),
+    ally("R2", "Strkr", 34300000, 21),
+    ally("R2", "DloS", 10100000, 18),
+    ally("R2", "MayDay", 18300000, 20),
+    ally("R2", "Mommabun", 16100000, 21),
+    ally("R2", "Kalabar", 13100000, 19),
+    ally("R2", "Rezist", 11100000, 15),
+    ally("R2", "Slammyy", 19300000, 22),
+    ally("R2", "MysticSanchez", 28800000, 19),
+    ally("R2", "graww", 27900000, 19),
+    ally("R2", "Bloodrose", 11800000, 20),
+    ally("R2", "Ace0501", 26700000, 20),
+    ally("R2", "Resinfingerz", 17500000, 19),
+    ally("R2", "Filetofish", 23500000, 20),
+    ally("R2", "LoboOso", 16400000, 20),
+    ally("R2", "Dovahrgon", 16100000, 21),
+    ally("R2", "Jamesfli", 30900000, 20),
+    ally("R2", "tripbzz", 13500000, 21),
+    ally("R2", "punkintaytay", 41500000, 21),
+    ally("R2", "Shutbomb", 26600000, 20),
+    ally("R2", "Art03", 16300000, 21),
+    ally("R2", "tommyshark", 15300000, 20),
+    ally("R2", "Slaytina", 20200000, 21),
+    ally("R2", "KingJuBandz", 28800000, 19),
+    ally("R2", "SatanDaHora", 22300000, 20),
+    ally("R1", "Famine", 24200000, 20),
+    ally("R1", "No1Angel", 13900000, 20),
+    ally("R1", "MjolnirHeim", 25100000, 21),
+    ally("R1", "Lady Emille", 14900000, 20),
+    ally("R1", "DemonTime69", 17400000, 19),
+    ally("R1", "Lisboa86", 14400000, 20),
+    ally("R1", "Big Daddy Bob", 24900000, 20),
+    ally("R1", "Mulldog", 23400000, 19),
+    ally("R1", "socramviolao", 14900000, 20),
+    ally("R1", "Homie1956", 39800000, 19),
+    ally("R1", "DJ Picklez", 12200000, 19),
+    ally("R1", "igorfribeiroo", 13500000, 20),
+    ally("R1", "nohav", 13000000, 20),
+    ally("R1", "Tamicro", 15600000, 16),
+    ally("R1", "Nicotim", 10700000, 20),
+    ally("R1", "Bealthy Hitch", 28200000, 19),
+    ally("R1", "thisguyry", 25000000, 17),
+    ally("R1", "Crkeasling", 13100000, 20),
+    ally("R1", "Neto barros", 12400000, 20),
+    ally("R1", "Wizardsleeve90", 25600000, 19),
+    ally("R1", "Ignxte", 21800000, 20)
   ];
 
   function bytesToB64(bytes) {
@@ -105,29 +229,32 @@
     if (!db.officers) db.officers = [];
     if (!db.members) db.members = [];
     ROSTER.forEach(function (row) {
-      const hashed = hashes[row.id];
-      if (!hashed || !hashed.salt || !hashed.hash) return;
-      let officer = db.officers.find(function (o) { return store.normName(o.name) === store.normName(row.name); });
-      if (!officer) {
-        officer = {
-          id: row.id,
-          name: row.name,
-          role: row.role,
-          title: row.title,
-          salt: hashed.salt,
-          hash: hashed.hash,
-          mustChangePassword: true,
-          passAt: READING_AT
-        };
-        db.officers.push(officer);
-      } else {
-        officer.role = row.role;
-        officer.title = row.title;
-        if (!officer.salt || !officer.hash) {
-          officer.salt = hashed.salt;
-          officer.hash = hashed.hash;
-          officer.mustChangePassword = true;
-          officer.passAt = officer.passAt || READING_AT;
+      if (canLogin(row.role)) {
+        const hashed = hashes[row.id];
+        if (hashed && hashed.salt && hashed.hash) {
+          let officer = db.officers.find(function (o) { return store.normName(o.name) === store.normName(row.name); });
+          if (!officer) {
+            officer = {
+              id: row.id,
+              name: row.name,
+              role: row.role,
+              title: row.title,
+              salt: hashed.salt,
+              hash: hashed.hash,
+              mustChangePassword: true,
+              passAt: READING_AT
+            };
+            db.officers.push(officer);
+          } else {
+            officer.role = row.role;
+            officer.title = row.title;
+            if (!officer.salt || !officer.hash) {
+              officer.salt = hashed.salt;
+              officer.hash = hashed.hash;
+              officer.mustChangePassword = true;
+              officer.passAt = officer.passAt || READING_AT;
+            }
+          }
         }
       }
       let member = store.findMember(db, { name: row.name });
@@ -138,21 +265,30 @@
           gameId: "",
           rank: row.role,
           status: "ativo",
-          notes: row.title ? "Cargo no conselho: " + row.title + "." : "",
+          notes: "",
           createdAt: READING_AT,
           updatedAt: READING_AT,
           snapshots: []
         };
         db.members.push(member);
-      } else if (!member.rank) {
-        member.rank = row.role;
       }
-      if (row.power == null && row.castle == null) return;
+      member.rank = row.role;
+      member.posto = row.posto || "";
+      member.cargo = row.cargo || "";
+      member.honra = row.honra || DEFAULT_HONOR;
+      member.powerTitle = row.powerTitle || DEFAULT_POWER_TITLE;
+      member.hearts = row.hearts == null ? null : row.hearts;
+      if (row.title) {
+        const note = "Cargo no conselho: " + row.title + ".";
+        if (!member.notes || member.notes.indexOf("Cargo no conselho:") === 0) member.notes = note;
+      }
+      member.updatedAt = READING_AT;
+      if (row.power == null && row.castle == null && row.kills == null) return;
       const snap = {
-        id: row.id + "-lista",
+        id: row.id + "-lista-" + READING_DATE,
         date: READING_DATE,
         power: row.power,
-        kills: null,
+        kills: row.kills,
         castle: row.castle,
         contribution: null,
         donations: null,
@@ -183,6 +319,8 @@
     passwordMessage: passwordMessage,
     setPassword: setPassword,
     findOfficer: findOfficer,
-    applyRoster: applyRoster
+    applyRoster: applyRoster,
+    canLogin: canLogin,
+    namedText: namedText
   };
 });

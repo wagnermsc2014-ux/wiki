@@ -534,6 +534,7 @@
     });
     readings.sort(function (a, b) { return String(b.snap.at || "").localeCompare(String(a.snap.at || "")); });
     return el("div", {}, [
+      weeklyBoard(),
       el("h1", {}, [t("dash.title")]),
       el("p", { class: "lead" }, [t("dash.lead")]),
       el("div", { class: "kpis" }, [
@@ -559,6 +560,29 @@
       el("section", {}, [
         el("h2", {}, [t("dash.imports")]),
         importList(db.imports.slice(0, 6))
+      ])
+    ]);
+  }
+
+  function weeklyBoard() {
+    const rows = KozAuth.WEEKLY || [];
+    return el("section", { class: "card weekly", id: "ranking-semanal" }, [
+      el("h2", {}, [t("dash.weekly")]),
+      el("p", { class: "lead" }, [t("dash.weeklyLead")]),
+      el("div", { class: "table-wrap" }, [
+        el("table", { class: "stack-table" }, [
+          el("thead", {}, [el("tr", {}, [t("dash.rank"), t("allies.name"), t("dash.nobility"), t("dash.points")].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
+          el("tbody", {}, rows.map(function (row) {
+            const member = memberByName(row.name);
+            const mine = session && KozStore.normName(session.name) === KozStore.normName(row.name);
+            return el("tr", { class: mine ? "mine" : "" }, [
+              td(t("dash.rank"), String(row.rank)),
+              td(t("allies.name"), member ? el("a", { href: "#/aliado/" + member.id }, [row.name]) : row.name),
+              td(t("dash.nobility"), row.nobility ? KozI18n.titleName(row.nobility) : ""),
+              td(t("dash.points"), fmt(row.points))
+            ]);
+          }))
+        ])
       ])
     ]);
   }

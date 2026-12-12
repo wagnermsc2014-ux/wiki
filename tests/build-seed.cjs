@@ -19,6 +19,7 @@ const auth = sandbox.module.exports;
 (async function () {
   const officers = {};
   for (const row of auth.ROSTER) {
+    if (!auth.canLogin(row.role)) continue;
     const hashed = await auth.hashPassword(auth.DEFAULT_PASSWORD);
     officers[row.id] = { salt: hashed.salt, hash: hashed.hash };
   }

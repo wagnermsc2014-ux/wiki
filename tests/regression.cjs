@@ -39,33 +39,44 @@ const store = load("store.js", sandbox);
 const auth = load("auth.js", sandbox);
 
 const EXPECTED = [
-  ["ThreeTrees", "R5", "Líder", null, null],
-  ["Night Lord", "R4", "Senhor da Guerra", 39000000, 23],
-  ["xaxabel", "R4", "Recrutador", 38000000, 22],
-  ["ilorla", "R4", "Deusa", 61900000, 22],
-  ["leon1217", "R4", "Governador", 42400000, 22],
-  ["Iron Baron", "R4", "", 41800000, 23],
-  ["ChicoBlack", "R4", "", 46100000, 21],
-  ["Danimals", "R4", "", 44800000, 23],
-  ["dudeman", "R4", "", 58700000, 23],
-  ["TechSean", "R4", "", 33800000, 22],
-  ["ChicagoJit", "R4", "", 38400000, 24]
+  ["ThreeTrees", "R5", "Rei", 65100000, 26, 526400, 1797],
+  ["Night Lord", "R4", "Senhor da Guerra", 29900000, 23, 522800, 1133],
+  ["xaxabel", "R4", "Recrutador", 35100000, 22, 667900, 791],
+  ["ilorla", "R4", "Deusa", 56000000, 22, 609600, 1594],
+  ["leon1217", "R4", "Governador", 26200000, 22, 756700, 728],
+  ["Iron Baron", "R4", "", 49600000, 23, 59900, 603],
+  ["ChicoBlack", "R4", "", 21000000, 21, 103400, 570],
+  ["Danimals", "R4", "", 38000000, 23, 315500, 940],
+  ["dudeman", "R4", "", 35400000, 24, 421800, 813],
+  ["TechSean", "R4", "", 30000000, 22, 176000, 589],
+  ["ChicagoJit", "R4", "", 56000000, 24, 534000, 1287]
 ];
 
-assert(auth.ROSTER.length === 11, "roster has 11 officers");
+assert(auth.ROSTER.length === 95, "roster has every member");
 assert(auth.ROSTER.filter(function (r) { return r.role === "R5"; }).length === 1, "one R5");
 assert(auth.ROSTER.filter(function (r) { return r.role === "R4"; }).length === 10, "ten R4");
-EXPECTED.forEach(function (row, i) {
-  const got = auth.ROSTER[i];
-  assert(got && got.name === row[0] && got.role === row[1] && got.title === row[2] && got.power === row[3] && got.castle === row[4], "roster row " + row[0]);
+assert(auth.ROSTER.filter(function (r) { return r.role === "R3"; }).length === 24, "twenty-four R3");
+assert(auth.ROSTER.filter(function (r) { return r.role === "R2"; }).length === 39, "thirty-nine R2");
+assert(auth.ROSTER.filter(function (r) { return r.role === "R1"; }).length === 21, "twenty-one R1");
+EXPECTED.forEach(function (row) {
+  const got = auth.ROSTER.find(function (r) { return r.name === row[0]; });
+  assert(got && got.role === row[1] && got.title === row[2] && got.power === row[3] && got.castle === row[4] && got.kills === row[5] && got.hearts === row[6], "roster row " + row[0]);
 });
+assert(auth.namedText("Ainda Não Nomeado") === "" && auth.namedText("Ainda Não Investido") === "" && auth.namedText("A Glória Aguarda") === "" && auth.namedText("Ainda Sem Provas") === "", "placeholders are not highlighted titles");
+assert(auth.namedText("Rei") === "Rei" && auth.namedText("Mão de Ouro") === "Mão de Ouro" && auth.namedText("Comandante Militar") === "Comandante Militar", "named offices stay visible");
+const chicago = auth.ROSTER.find(function (r) { return r.name === "ChicagoJit"; });
+assert(chicago && chicago.posto === "Duque Condado de Ondas Azuis" && chicago.cargo === "Comandante Militar" && chicago.honra === "Mão de Ouro" && chicago.powerTitle === "Ainda Sem Provas", "ChicagoJit profile");
+const cole = auth.ROSTER.find(function (r) { return r.name === "ColeP"; });
+assert(cole && cole.role === "R3" && cole.power === 31400000 && cole.castle === 22 && cole.honra === "A Glória Aguarda" && !auth.canLogin(cole.role), "R3 is a member without login");
 
 const seed = JSON.parse(fs.readFileSync(path.join(staff, "seed.json"), "utf8"));
 assert(seed.version === auth.ROSTER_VERSION, "seed version");
+assert(Object.keys(seed.officers).length === 11, "only R4 and R5 have login hashes");
+assert(!seed.officers["r3-colep"] && !seed.officers["r1-famine"], "members below R4 have no password hash");
 assert(!JSON.stringify(seed).includes(auth.DEFAULT_PASSWORD), "seed stores hashes, not the initial password");
 
 (async function () {
-  for (const row of auth.ROSTER) {
+  for (const row of auth.ROSTER.filter(function (r) { return auth.canLogin(r.role); })) {
     const hashed = seed.officers[row.id];
     assert(hashed && hashed.salt && hashed.hash, "seed hash for " + row.name);
     const officer = { salt: hashed.salt, hash: hashed.hash };
@@ -76,12 +87,13 @@ assert(!JSON.stringify(seed).includes(auth.DEFAULT_PASSWORD), "seed stores hashe
   const db = store.emptyDb();
   auth.applyRoster(db, seed, store);
   assert(db.officers.length === 11, "apply roster officers");
+  assert(db.members.length === 95, "apply roster members");
   assert(db.officers.every(function (o) { return o.mustChangePassword === true; }), "first login must change password");
   const leader = auth.findOfficer(db, "threetrees", store);
   assert(leader && leader.role === "R5" && leader.id === "r5-threetrees", "nickname login is case insensitive");
   const spaces = auth.findOfficer(db, "  night   lord ", store);
   assert(spaces && spaces.role === "R4" && spaces.title === "Senhor da Guerra", "nickname ignores extra spaces");
-  assert(auth.findOfficer(db, "Kael", store) === null, "unknown nickname");
+  assert(auth.findOfficer(db, "ColeP", store) === null, "R3 nickname cannot sign in");
   assert(await auth.credentialsMatch(null, auth.DEFAULT_PASSWORD) === false, "unknown nickname is rejected");
   assert(await auth.credentialsMatch(leader, "senha-errada") === false, "wrong password is rejected without a different signal");
   assert(await auth.credentialsMatch(leader, auth.DEFAULT_PASSWORD) === true, "right nickname and password match");
@@ -121,12 +133,17 @@ assert(!JSON.stringify(seed).includes(auth.DEFAULT_PASSWORD), "seed stores hashe
   i18n.setLang("en");
   const ilorla = store.findMember(db, { name: "ilorla" });
   const power = store.currentStat(ilorla, "power");
+  const kills = store.currentStat(ilorla, "kills");
   const castle = store.currentStat(ilorla, "castle");
-  assert(ilorla && power && power.value === 61900000 && castle && castle.value === 22, "Deusa reading from the member list");
-  assert(store.findMember(db, { name: "ThreeTrees" }) && store.currentStat(store.findMember(db, { name: "ThreeTrees" }), "power") == null, "R5 has no invented power");
+  assert(ilorla && power && power.value === 56000000 && kills && kills.value === 609600 && castle && castle.value === 22 && ilorla.hearts === 1594 && ilorla.posto === "Conde Forte Rouxinol", "Deusa reading from the lord profile");
+  const leaderMember = store.findMember(db, { name: "ThreeTrees" });
+  const leaderPower = store.currentStat(leaderMember, "power");
+  assert(leader && leader.title === "Rei" && leaderMember && leaderPower && leaderPower.value === 65100000 && leaderMember.hearts === 1797 && leaderMember.posto === "Grão-Duque Todos de Chama Sagrada" && leaderMember.cargo === "Ainda Não Nomeado", "R5 is King with the lord profile");
+  const below = store.findMember(db, { name: "Famine" });
+  assert(below && below.rank === "R1" && below.powerTitle === "Ainda Sem Provas" && below.honra === "A Glória Aguarda" && !seed.officers[below.id], "R1 stays out of the login seed");
 
   auth.applyRoster(db, seed, store);
-  assert(db.officers.length === 11 && db.members.length === 11, "roster apply is idempotent");
+  assert(db.officers.length === 11 && db.members.length === 95, "roster apply is idempotent");
 
   const problems = auth.passwordProblems("Koz123$", "Koz123$");
   assert(problems.indexOf("default") >= 0, "cannot keep the initial password");

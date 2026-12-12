@@ -191,6 +191,21 @@
     return el("span", { class: "badge " + String(rank).toLowerCase() }, [rank]);
   }
 
+  function memberByName(name) {
+    return db.members.find(function (m) { return KozStore.normName(m.name) === KozStore.normName(name); }) || null;
+  }
+
+  function honorBadge(value) {
+    const named = KozAuth.namedText(value);
+    if (!named) return null;
+    return el("span", { class: "badge office" }, [KozI18n.titleName(named)]);
+  }
+
+  function honorBadges(person) {
+    if (!person) return [];
+    return [honorBadge(person.title), honorBadge(person.posto), honorBadge(person.cargo), honorBadge(person.honra)];
+  }
+
   function statusBadge(status) {
     return el("span", { class: "badge " + (status || "") }, [statusLabel(status) || t("status.active")]);
   }
@@ -339,11 +354,12 @@
       return a;
     }));
     const who = el("div", { class: "who" }, [
-      rankBadge(session.role),
-      el("span", {}, [session.name]),
+      rankBadge(session.role)
+    ].concat(honorBadges(session), honorBadges(memberByName(session.name)), [
+      el("span", { class: "who-name" }, [session.name]),
       el("a", { href: "#/conta" }, [t("nav.password")]),
       el("button", { type: "button", class: "ghost", onclick: logout }, [t("nav.signOut")])
-    ]);
+    ]));
     const frag = document.createDocumentFragment();
     frag.append(banner(who), nav, el("main", { class: "page", id: "conteudo" }, [notice(), syncBar(), main]));
     return frag;
@@ -449,6 +465,7 @@
       el("main", {}, [
         el("form", { class: "card stack", style: "width:min(480px,100%)", onsubmit: onWelcome }, [
           notice(),
+          el("div", { class: "row" }, [rankBadge(me.role)].concat(honorBadges(me), honorBadges(memberByName(me.name)))),
           el("h1", {}, [t("welcome.title", { name: me.name })]),
           el("p", { class: "lead" }, [me.title ? t("welcome.leadTitle", { role: me.role, title: KozI18n.titleName(me.title) }) : t("welcome.lead", { role: me.role })]),
           field(t("welcome.new"), el("input", { name: "next", type: "password", autocomplete: "new-password", required: true, minlength: "8" })),
@@ -725,11 +742,35 @@
     ]);
   }
 
+  function profileFacts(member) {
+    const officer = db.officers.find(function (o) { return KozStore.normName(o.name) === KozStore.normName(member.name); });
+    const rows = [
+      [t("profile.office"), officer && officer.title ? KozI18n.titleName(officer.title) : ""],
+      [t("profile.posto"), member.posto ? KozI18n.titleName(member.posto) : ""],
+      [t("profile.cargo"), member.cargo ? KozI18n.titleName(member.cargo) : ""],
+      [t("profile.honra"), member.honra ? KozI18n.titleName(member.honra) : ""],
+      [t("profile.powerTitle"), member.powerTitle ? KozI18n.titleName(member.powerTitle) : ""]
+    ].filter(function (pair) { return pair[1]; });
+    if (member.hearts != null) rows.push([t("profile.hearts"), fmt(member.hearts)]);
+    if (!rows.length) return null;
+    return el("div", { class: "profile-facts" }, rows.map(function (pair) {
+      return el("div", {}, [el("b", {}, [pair[0]]), el("span", {}, [pair[1]])]);
+    }));
+  }
+
   function memberHead(member) {
     return el("div", { class: "person" }, [
       el("div", {}, [
         el("h1", {}, [member.name]),
-        el("div", { class: "row" }, [rankBadge(member.rank), statusBadge(member.status), el("span", { class: "mute" }, [member.gameId ? "ID " + member.gameId : t("ally.noId")])])
+        el("div", { class: "row" }, [rankBadge(member.rank)].concat(
+          honorBadges(db.officers.find(function (o) { return KozStore.normName(o.name) === KozStore.normName(member.name); })),
+          honorBadges(member),
+          [
+            statusBadge(member.status),
+            el("span", { class: "mute" }, [member.gameId ? "ID " + member.gameId : t("ally.noId")])
+          ]
+        )),
+        profileFacts(member)
       ]),
       el("button", { type: "button", class: "ghost", onclick: function () { ui.edit = true; render(); } }, [t("ally.edit")])
     ]);
@@ -1334,7 +1375,7 @@
           el("thead", {}, [el("tr", {}, [t("off.name"), t("off.role"), ""].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
           el("tbody", {}, db.officers.slice().sort(function (a, b) { return a.role < b.role ? 1 : -1; }).map(function (o) {
             return el("tr", {}, [
-              td(t("off.name"), o.name + (o.id === session.id ? " " + t("nav.you") : "")),
+              td(t("off.name"), el("span", { class: "name-office" }, [o.name + (o.id === session.id ? " " + t("nav.you") : "")].concat(honorBadges(o), honorBadges(memberByName(o.name))))),
               td(t("off.role"), rankBadge(o.role)),
               td("", el("button", { type: "button", class: "danger", onclick: function () { removeOfficer(o); } }, [t("off.remove")]))
             ]);

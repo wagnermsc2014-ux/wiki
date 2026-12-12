@@ -1,50 +1,50 @@
 {
-  "version": "2026-12-11",
+  "version": "2026-12-12",
   "iterations": 100000,
   "officers": {
     "r5-threetrees": {
-      "salt": "TP+db0s/5biotIBTwX3D/Q==",
-      "hash": "itq0laMQwl4JnpfU4FmTSkqPzKbme1OWznfRKjqO7GE="
+      "salt": "VVhqv8tb6NJYNT+SD3FR9g==",
+      "hash": "6CdTvgvCPan3ULgfYRtfm6cQjyyItqMJKabbGyAAdOw="
     },
     "r4-night-lord": {
-      "salt": "sfc5dzjBonBYXbBD42mVew==",
-      "hash": "fz0c9Dw1UgeiSbQqy9Ec9/QxHYi+7jG1pXG1desnelk="
+      "salt": "CTw8BplEztK8BGVZMtgyIA==",
+      "hash": "UreosOEB/NBd9Z8U50pD/JP12oP9h8qL7UGOcPhTPM8="
     },
     "r4-xaxabel": {
-      "salt": "AgVvfaux7pcp7CTt6Q4Nhw==",
-      "hash": "qHSmXy4BhFUSeJYU2watynx51qISz0bMU2A7WbvtyrQ="
+      "salt": "HU2FHTZfQg8BrqL1llu/yQ==",
+      "hash": "KNQTBfq9Ss1Vq3qsu8B/E7iNassrAc6obfxxU/bOGh4="
     },
     "r4-ilorla": {
-      "salt": "dbhqIKE03vTnCelB2qtFHw==",
-      "hash": "PViWLUF10SKcDN2g92kfb9CVibbgupgNUjGCimPj7Ls="
+      "salt": "+65MDDGkxujuVtTu6HY68Q==",
+      "hash": "ZfmEoTYepODFO66upfmYHFDi4ZY51RtQjksCdZfd8vc="
     },
     "r4-leon1217": {
-      "salt": "DA2KCWc0GMeZpP88U+h1+w==",
-      "hash": "cN2560rfm1D5mU1pxxsOZUebGVRjI5qWEuKnW6g4efc="
+      "salt": "A4DU5VHYx276NnOq6+QdXQ==",
+      "hash": "S7du09YKVnurDVyuxwydRd+G23Ngja//Akh9zC/FNoI="
     },
     "r4-iron-baron": {
-      "salt": "tJxtQIT3GKEAMSdtvu8Ucw==",
-      "hash": "9Td/Y8/zh2R7vhrLCwuCqzRJX2q1Wj/zUhob7dxss80="
+      "salt": "sypUDr5UAH08UR9/ZbYdMQ==",
+      "hash": "zepoek4NJPB6zgN/LGHhbeYiBz4+UVwCHvUYTfutYZE="
     },
     "r4-chicoblack": {
-      "salt": "VPOwHupN4fgvs0ttnrcppg==",
-      "hash": "a/x73QhPpgfvlOe4QA5u+dTKFIRXX5vw9RqjTZj0B4I="
+      "salt": "6Xxn77itg8tEheHLR9vHSg==",
+      "hash": "mYUXxhj3i+u/Kjr0zA5IrJTBdTDJ82d9tQREguwOiTg="
     },
     "r4-danimals": {
-      "salt": "06CDBZxT+7VLASSHVtRmYA==",
-      "hash": "BVgHyEIezckUnJxvl5hM34/5UhRLJgpDV4lhGqpitno="
+      "salt": "mXYlG5r/tXpDVaPzCggy0w==",
+      "hash": "h32z7eNN3g2988WDj9B5Y4izBQ2/DT5GL8ebSqPW/OU="
     },
     "r4-dudeman": {
-      "salt": "M45punOVFBGl9r8wH0BU0g==",
-      "hash": "D67QZh2CvbbQOkJaCEuMG3+urjEuwnoWbSBSuoZYGZs="
+      "salt": "5tbwNhB7h1lbjaAEnPZKYA==",
+      "hash": "6NQdAuWkLI4LolWMMEohUl7BnQ1wAeB+p3itYs6Fo/M="
     },
     "r4-techsean": {
-      "salt": "4j5TQ6rnWCxq5BJ8JzVbNA==",
-      "hash": "o9ib0LIvwD0xHgtcaChC4EjRTDAO3U6u5y3G0kd3IBk="
+      "salt": "Iqp/LE9uHeRx94NryrqvDA==",
+      "hash": "IVvkDXH8l8qscgXh1zoUYVzNEDJvz5GcNSRALH7gZa4="
     },
     "r4-chicagojit": {
-      "salt": "JIq0kdIy3dcFh5X/jDX/HA==",
-      "hash": "fzFozFEw5nQgFU+82hpbwIEdhsn+3ve/07RhdKQ/IHk="
+      "salt": "vNXePI/J/qxLHAXHEp04Pg==",
+      "hash": "Y6VFNzZt91C3d92vwjqeg1E2kt2xGc4U1OaJJka/4ys="
     }
   }
 }

@@ -1,24 +1,55 @@
 (function () {
   const KEY = "koz-council-v1";
   const SESSION = "koz-council-session";
-  const STAT_LABEL = {
-    power: "Poder",
-    kills: "Abates",
-    castle: "Castelo",
-    contribution: "Contribuição",
-    donations: "Doações",
-    troops: "Tropas"
-  };
-  const STATUS = { ativo: "Ativo", observacao: "Em observação", inativo: "Inativo" };
-  const TYPES = ["NAP", "Ataque a aliado", "Ausência em evento", "Sem doação", "Inatividade", "Conduta"];
-  const FIELDS = {
-    infracoes: [["name", "Membro"], ["gameId", "ID do jogador"], ["date", "Data"], ["type", "Tipo"], ["detail", "Descrição"], ["evidence", "Print"]],
-    desempenho: [["name", "Membro"], ["gameId", "ID"], ["date", "Data"], ["rank", "Rank"], ["power", "Poder"], ["kills", "Abates"], ["castle", "Castelo"], ["contribution", "Contribuição"], ["donations", "Doações"], ["troops", "Tropas"], ["notes", "Notas"]]
-  };
+  const STATUS = { ativo: 1, observacao: 1, inativo: 1 };
   const TEMPLATES = {
     infracoes: "data;membro;id;tipo;descricao;print\n10/12/2026;Exemplo;1001;NAP;Ataque dentro do reino;print-nap-01.png\n10/12/2026;Exemplo;1001;Sem doação;Sem doação na semana;print-doacao-01.png\n",
     desempenho: "data;membro;id;rank;poder;abates;castelo;contribuicao;doacoes;tropas;notas\n10/12/2026;Exemplo;1001;R3;1500000;20000;25;5000;120;800000;Leitura da semana\n"
   };
+
+  function t(key, vars) { return KozI18n.t(key, vars); }
+  function statLabel(key) { return t("stat." + key); }
+  function statKeys() { return ["power", "kills", "castle", "contribution", "donations", "troops"]; }
+  function statusLabel(code) {
+    if (code === "observacao") return t("status.watch");
+    if (code === "inativo") return t("status.inactive");
+    if (code === "ativo") return t("status.active");
+    return "";
+  }
+  function fieldsFor(kind) {
+    const spec = kind === "infracoes"
+      ? [["name", "col.member"], ["gameId", "col.id"], ["date", "col.date"], ["type", "col.type"], ["detail", "col.detail"], ["evidence", "col.evidence"]]
+      : [["name", "col.member"], ["gameId", "col.id"], ["date", "col.date"], ["rank", "col.rank"], ["power", "stat.power"], ["kills", "stat.kills"], ["castle", "stat.castle"], ["contribution", "stat.contribution"], ["donations", "stat.donations"], ["troops", "stat.troops"], ["notes", "col.notes"]];
+    return spec.map(function (pair) { return [pair[0], t(pair[1])]; });
+  }
+  function typeList() {
+    return ["NAP", t("type.attack"), t("type.event"), t("type.donation"), t("type.idle"), t("type.conduct")];
+  }
+  function pwText(problems) {
+    const list = problems || [];
+    if (list.indexOf("mismatch") >= 0) return t("pw.mismatch");
+    if (list.indexOf("short") >= 0) return t("pw.short");
+    if (list.indexOf("default") >= 0) return t("pw.default");
+    return "";
+  }
+  function langSwitch() {
+    const wrap = el("span", { class: "tr" });
+    wrap.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z"/></svg>');
+    KozI18n.choices().forEach(function (code) {
+      wrap.append(el("a", {
+        href: "#",
+        lang: code,
+        translate: "no",
+        "data-tl": code,
+        onclick: function (e) {
+          e.preventDefault();
+          KozI18n.setLang(code);
+          render();
+        }
+      }, [KozI18n.NAMES[code]]));
+    });
+    return wrap;
+  }
 
   let db = null;
   let session = null;
@@ -57,7 +88,7 @@
       localStorage.setItem(KEY, JSON.stringify(db));
       return true;
     } catch (e) {
-      ui.notice = { type: "err", text: "O navegador recusou gravar o conselho. Baixe uma cópia agora para não perder os dados." };
+      ui.notice = { type: "err", text: t("err.save") };
       return false;
     }
   }
@@ -129,7 +160,8 @@
     if (n == null || !Number.isFinite(Number(n))) return "—";
     const num = Number(n);
     const digits = Math.abs(num - Math.round(num)) < 0.001 ? 0 : 1;
-    return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: digits }).format(num);
+    const loc = KozI18n.lang() === "pt" ? "pt-BR" : KozI18n.lang() === "es" ? "es" : "en-US";
+    return new Intl.NumberFormat(loc, { maximumFractionDigits: digits }).format(num);
   }
 
   function deltaNode(n) {
@@ -155,12 +187,12 @@
   }
 
   function rankBadge(rank) {
-    if (!rank) return el("span", { class: "badge" }, ["Sem rank"]);
+    if (!rank) return el("span", { class: "badge" }, [t("status.none")]);
     return el("span", { class: "badge " + String(rank).toLowerCase() }, [rank]);
   }
 
   function statusBadge(status) {
-    return el("span", { class: "badge " + (status || "") }, [STATUS[status] || "Ativo"]);
+    return el("span", { class: "badge " + (status || "") }, [statusLabel(status) || t("status.active")]);
   }
 
   function notice() {
@@ -194,13 +226,13 @@
   }
 
   function councilError(err) {
-    if (err && err.message === "bad-json") return "Esse arquivo não é um JSON do conselho.";
-    if (err && err.message === "no-r5") return "A cópia não tem um R5. Use um arquivo exportado pelo conselho.";
-    return "A cópia não é um arquivo do conselho KOZ.";
+    if (err && err.message === "bad-json") return t("err.json");
+    if (err && err.message === "no-r5") return t("err.noR5");
+    return t("err.copy");
   }
 
   function reasonLabel(code) {
-    return { "no-member": "sem membro", "bad-date": "data inválida", "bad-number": "número inválido", "bad-rank": "rank inválido" }[code] || code;
+    return t("reason." + code) === "reason." + code ? code : t("reason." + code);
   }
 
   function go(hash, message, type) {
@@ -238,12 +270,12 @@
       if (mode === "load") {
         db = incoming;
         saveDb();
-        ui.notice = { type: "ok", text: "Cópia carregada. Entre com o nome e a senha de oficial." };
+        ui.notice = { type: "ok", text: t("copy.loaded") };
         render();
         return;
       }
       if (mode === "replace") {
-        const ok = confirm("Substituir o conselho deste navegador? A cópia tem " + incoming.members.length + " aliados e " + incoming.infractions.length + " infrações. O que existir só aqui será apagado.");
+        const ok = confirm(t("copy.confirmReplace", { members: incoming.members.length, infractions: incoming.infractions.length }));
         if (!ok) return;
         const me = session;
         db = incoming;
@@ -251,22 +283,22 @@
         const still = db.officers.find(function (o) { return KozStore.normName(o.name) === KozStore.normName(me.name); });
         if (still) {
           writeSession(still);
-          ui.notice = { type: "ok", text: "Conselho substituído pela cópia." };
+          ui.notice = { type: "ok", text: t("copy.replaced") };
         } else {
           session = null;
           sessionStorage.removeItem(SESSION);
-          ui.notice = { type: "ok", text: "Conselho substituído. Entre com um oficial dessa cópia." };
+          ui.notice = { type: "ok", text: t("copy.replacedOut") };
         }
         render();
         return;
       }
-      const okMerge = confirm("Juntar esta cópia ao conselho deste navegador? Aliados, leituras e infrações dos dois lados permanecem.");
+      const okMerge = confirm(t("copy.confirmMerge"));
       if (!okMerge) return;
       db = KozStore.mergeDb(db, incoming);
       const me = db.officers.find(function (o) { return o.id === session.id; }) || db.officers.find(function (o) { return KozStore.normName(o.name) === KozStore.normName(session.name); });
       if (me) writeSession(me);
       saveDb();
-      ui.notice = { type: "ok", text: "Cópia juntada. O conselho tem " + db.members.length + " aliados e " + db.infractions.length + " infrações." };
+      ui.notice = { type: "ok", text: t("copy.merged", { members: db.members.length, infractions: db.infractions.length }) };
       render();
     } catch (err) {
       ui.notice = { type: "err", text: councilError(err) };
@@ -276,10 +308,10 @@
 
   function syncBar() {
     return el("div", { class: "sync" }, [
-      el("p", {}, ["O conselho fica neste navegador. Baixe a cópia e envie aos outros R4 e R5. Carregue somente arquivos vindos de um oficial."]),
+      el("p", {}, [t("sync.text")]),
       el("div", { class: "row" }, [
-        el("button", { type: "button", class: "primary", onclick: downloadCopy }, ["Baixar cópia"]),
-        el("button", { type: "button", class: "ghost", onclick: function () { pickFile("application/json,.json", function (f) { onCouncilFile(f, "merge"); }); } }, ["Juntar cópia"])
+        el("button", { type: "button", class: "primary", onclick: downloadCopy }, [t("sync.download")]),
+        el("button", { type: "button", class: "ghost", onclick: function () { pickFile("application/json,.json", function (f) { onCouncilFile(f, "merge"); }); } }, [t("sync.merge")])
       ])
     ]);
   }
@@ -288,9 +320,10 @@
     return el("header", { class: "banner" }, [
       el("img", { src: "../assets/koz-chaos-logo.png", alt: "" }),
       el("div", { class: "brand" }, [
-        el("b", {}, ["Conselho KOZ"]),
-        el("span", {}, ["Top Lords · Reino 127 · R4 e R5"]),
-        el("div", {}, [el("a", { class: "quiet", href: "../" }, ["Voltar à wiki"])])
+        el("b", {}, [t("brand")]),
+        el("span", {}, [t("brand.sub")]),
+        langSwitch(),
+        el("div", {}, [el("a", { class: "quiet", href: "../" }, [t("nav.back")])])
       ]),
       innerWho || null
     ]);
@@ -298,9 +331,9 @@
 
   function shell(main) {
     const current = route().name === "aliado" ? "aliados" : route().name;
-    const links = [["painel", "Painel"], ["aliados", "Aliados"], ["infracoes", "Infrações"]];
-    if (session.role === "R5") links.push(["oficiais", "Oficiais"]);
-    const nav = el("nav", { class: "nav", "aria-label": "Seções do conselho" }, links.map(function (pair) {
+    const links = [["painel", t("nav.dashboard")], ["aliados", t("nav.allies")], ["infracoes", t("nav.infractions")]];
+    if (session.role === "R5") links.push(["oficiais", t("nav.officers")]);
+    const nav = el("nav", { class: "nav", "aria-label": t("nav.aria") }, links.map(function (pair) {
       const a = el("a", { href: "#/" + pair[0] }, [pair[1]]);
       if (pair[0] === current) a.setAttribute("aria-current", "page");
       return a;
@@ -308,8 +341,8 @@
     const who = el("div", { class: "who" }, [
       rankBadge(session.role),
       el("span", {}, [session.name]),
-      el("a", { href: "#/conta" }, ["Senha"]),
-      el("button", { type: "button", class: "ghost", onclick: logout }, ["Sair"])
+      el("a", { href: "#/conta" }, [t("nav.password")]),
+      el("button", { type: "button", class: "ghost", onclick: logout }, [t("nav.signOut")])
     ]);
     const frag = document.createDocumentFragment();
     frag.append(banner(who), nav, el("main", { class: "page", id: "conteudo" }, [notice(), syncBar(), main]));
@@ -318,17 +351,17 @@
 
   function viewGate() {
     const create = el("form", { class: "card stack", onsubmit: onCreate }, [
-      el("h2", {}, ["Criar o conselho"]),
-      el("p", { class: "lead" }, ["O primeiro R5 define a senha. Depois cria os R4 e envia a cópia do conselho."]),
-      field("Nome do R5", el("input", { name: "name", autocomplete: "username", required: true, maxlength: "80" })),
-      field("Senha", el("input", { name: "password", type: "password", autocomplete: "new-password", required: true, minlength: "6" })),
-      field("Confirmar senha", el("input", { name: "confirm", type: "password", autocomplete: "new-password", required: true, minlength: "6" })),
-      el("button", { class: "primary", type: "submit" }, ["Criar conselho"])
+      el("h2", {}, [t("gate.createTitle")]),
+      el("p", { class: "lead" }, [t("gate.createLead")]),
+      field(t("gate.r5name"), el("input", { name: "name", autocomplete: "username", required: true, maxlength: "80" })),
+      field(t("gate.password"), el("input", { name: "password", type: "password", autocomplete: "new-password", required: true, minlength: "6" })),
+      field(t("gate.confirm"), el("input", { name: "confirm", type: "password", autocomplete: "new-password", required: true, minlength: "6" })),
+      el("button", { class: "primary", type: "submit" }, [t("gate.create")])
     ]);
     const load = el("div", { class: "card stack" }, [
-      el("h2", {}, ["Já tenho uma cópia"]),
-      el("p", { class: "lead" }, ["Recebeu o arquivo do conselho? Carregue aqui e entre com a senha que o R5 criou para você."]),
-      el("button", { type: "button", class: "primary", onclick: function () { pickFile("application/json,.json", function (f) { onCouncilFile(f, "load"); }); } }, ["Carregar cópia"])
+      el("h2", {}, [t("gate.loadTitle")]),
+      el("p", { class: "lead" }, [t("gate.loadLead")]),
+      el("button", { type: "button", class: "primary", onclick: function () { pickFile("application/json,.json", function (f) { onCouncilFile(f, "load"); }); } }, [t("gate.load")])
     ]);
     return el("div", { class: "gate" }, [
       banner(),
@@ -336,8 +369,8 @@
         el("div", { class: "stack" }, [
           notice(),
           el("div", {}, [
-            el("h1", {}, ["Conselho da aliança"]),
-            el("p", { class: "lead" }, ["Área dos R4 e R5 para registrar aliados, acompanhar o desempenho de cada um e contabilizar infrações a partir do CSV dos prints."])
+            el("h1", {}, [t("gate.title")]),
+            el("p", { class: "lead" }, [t("gate.lead")])
           ]),
           el("div", { class: "gate-grid" }, [create, load])
         ])
@@ -349,7 +382,7 @@
     e.preventDefault();
     if (loadDb()) {
       db = loadDb();
-      ui.notice = { type: "err", text: "Este navegador já tem um conselho. Entre ou carregue a cópia." };
+      ui.notice = { type: "err", text: t("gate.exists") };
       render();
       return;
     }
@@ -357,7 +390,7 @@
     const name = String(fd.get("name") || "").trim();
     const password = String(fd.get("password") || "");
     if (!name || password.length < 6 || password !== fd.get("confirm")) {
-      ui.notice = { type: "err", text: "Informe o nome do R5 e uma senha de 6 caracteres, igual nos dois campos." };
+      ui.notice = { type: "err", text: t("gate.badCreate") };
       render();
       return;
     }
@@ -368,7 +401,7 @@
     db.officers.push({ id: KozStore.newId(), name: name, role: "R5", salt: hashed.salt, hash: hashed.hash, passAt: new Date().toISOString() });
     saveDb();
     writeSession(db.officers[0]);
-    go("#/painel", "Conselho criado. Cadastre os aliados ou importe o CSV de desempenho e o CSV dos prints.");
+    go("#/painel", t("gate.created"));
   }
 
   function viewLogin() {
@@ -377,11 +410,11 @@
       el("main", {}, [
         el("form", { class: "card stack", autocomplete: "off", style: "width:min(460px,100%)", onsubmit: onLogin }, [
           notice(),
-          el("h1", {}, ["Entrar"]),
-          el("p", { class: "lead" }, ["Digite o nickname do jogo. No primeiro acesso a senha é Koz123$. Antes de abrir o conselho, você escolhe a sua senha."]),
-          field("Nickname", el("input", { name: "council-nick", type: "text", autocomplete: "off", autocapitalize: "none", spellcheck: "false", required: true, "aria-autocomplete": "none" })),
-          field("Senha", el("input", { name: "council-secret", type: "password", autocomplete: "off", required: true })),
-          el("button", { class: "primary", type: "submit" }, ["Entrar"])
+          el("h1", {}, [t("login.title")]),
+          el("p", { class: "lead" }, [t("login.lead")]),
+          field(t("login.nick"), el("input", { name: "council-nick", type: "text", autocomplete: "off", autocapitalize: "none", spellcheck: "false", required: true, "aria-autocomplete": "none" })),
+          field(t("login.password"), el("input", { name: "council-secret", type: "password", autocomplete: "off", required: true })),
+          el("button", { class: "primary", type: "submit" }, [t("login.submit")])
         ])
       ])
     ]);
@@ -395,7 +428,7 @@
     btn.disabled = true;
     const allowed = await KozAuth.credentialsMatch(officer, String(fd.get("council-secret") || ""));
     if (!allowed) {
-      ui.notice = { type: "err", text: "Nickname ou senha incorretos." };
+      ui.notice = { type: "err", text: t("login.bad") };
       render();
       return;
     }
@@ -406,24 +439,23 @@
       render();
       return;
     }
-    go("#/painel", "Bem-vindo de volta, " + officer.name + ".");
+    go("#/painel", t("login.back", { name: officer.name }));
   }
 
   function viewWelcome() {
     const me = db.officers.find(function (o) { return o.id === session.id; }) || session;
-    const role = me.title ? me.role + ", " + me.title : me.role;
     return el("div", { class: "gate" }, [
       banner(),
       el("main", {}, [
         el("form", { class: "card stack", style: "width:min(480px,100%)", onsubmit: onWelcome }, [
           notice(),
-          el("h1", {}, ["Bem-vindo, " + me.name]),
-          el("p", { class: "lead" }, ["Você entra como " + role + ". Esta é a sua primeira entrada no conselho. A senha inicial vale só até aqui. Escolha a sua senha para ver o desempenho e as infrações."]),
-          field("Nova senha", el("input", { name: "next", type: "password", autocomplete: "new-password", required: true, minlength: "8" })),
-          field("Confirmar nova senha", el("input", { name: "confirm", type: "password", autocomplete: "new-password", required: true, minlength: "8" })),
+          el("h1", {}, [t("welcome.title", { name: me.name })]),
+          el("p", { class: "lead" }, [me.title ? t("welcome.leadTitle", { role: me.role, title: KozI18n.titleName(me.title) }) : t("welcome.lead", { role: me.role })]),
+          field(t("welcome.new"), el("input", { name: "next", type: "password", autocomplete: "new-password", required: true, minlength: "8" })),
+          field(t("welcome.confirm"), el("input", { name: "confirm", type: "password", autocomplete: "new-password", required: true, minlength: "8" })),
           el("div", { class: "row" }, [
-            el("button", { class: "primary", type: "submit" }, ["Entrar no conselho"]),
-            el("button", { type: "button", class: "ghost", onclick: logout }, ["Sair"])
+            el("button", { class: "primary", type: "submit" }, [t("welcome.submit")]),
+            el("button", { type: "button", class: "ghost", onclick: logout }, [t("nav.signOut")])
           ])
         ])
       ])
@@ -438,17 +470,17 @@
     if (btn) btn.disabled = true;
     const result = await KozAuth.setPassword(me, String(fd.get("next") || ""), String(fd.get("confirm") || ""));
     if (!result.ok) {
-      ui.notice = { type: "err", text: KozAuth.passwordMessage(result.problems) };
+      ui.notice = { type: "err", text: pwText(result.problems) };
       render();
       return;
     }
     saveDb();
     writeSession(me);
-    go("#/painel", "Senha definida. Bem-vindo ao conselho, " + me.name + ".");
+    go("#/painel", t("welcome.ok", { name: me.name }));
   }
 
   function bars(items) {
-    if (!items.length) return el("p", { class: "mute" }, ["Nada contabilizado ainda."]);
+    if (!items.length) return el("p", { class: "mute" }, [t("empty.none")]);
     const max = items.reduce(function (m, item) { return Math.max(m, item.count); }, 1);
     return el("ul", { class: "bars" }, items.map(function (item) {
       const i = document.createElement("i");
@@ -472,7 +504,7 @@
     }, 0);
     const byMember = recent.byMember.slice(0, 8).map(function (row) {
       const m = memberById(row.memberId);
-      return { label: m ? m.name : "Aliado removido", count: row.count, href: m ? "#/aliado/" + m.id : "" };
+      return { label: m ? m.name : t("removed"), count: row.count, href: m ? "#/aliado/" + m.id : "" };
     });
     const stale = db.members.filter(function (m) {
       if (m.status === "inativo") return false;
@@ -485,30 +517,30 @@
     });
     readings.sort(function (a, b) { return String(b.snap.at || "").localeCompare(String(a.snap.at || "")); });
     return el("div", {}, [
-      el("h1", {}, ["Painel"]),
-      el("p", { class: "lead" }, ["Desempenho mais recente de cada aliado e a conta de infrações dos últimos 30 dias."]),
+      el("h1", {}, [t("dash.title")]),
+      el("p", { class: "lead" }, [t("dash.lead")]),
       el("div", { class: "kpis" }, [
-        kpi("Aliados", String(db.members.length), db.members.filter(function (m) { return m.status !== "inativo"; }).length + " fora de inativo"),
-        kpi("Poder somado", fmt(power), "Última leitura de cada um"),
-        kpi("Infrações em 30 dias", String(recent.total), all.total + " no histórico"),
-        kpi("Sem leitura há 7 dias", String(stale.length), "Ativos sem número novo")
+        kpi(t("dash.allies"), String(db.members.length), t("dash.active", { n: db.members.filter(function (m) { return m.status !== "inativo"; }).length })),
+        kpi(t("dash.power"), fmt(power), t("dash.powerHint")),
+        kpi(t("dash.infra30"), String(recent.total), t("dash.history", { n: all.total })),
+        kpi(t("dash.stale"), String(stale.length), t("dash.staleHint"))
       ]),
       el("div", { class: "split", style: "margin-top:16px" }, [
         el("section", { class: "card" }, [
-          el("h2", {}, ["Infrações por tipo"]),
+          el("h2", {}, [t("dash.byType")]),
           bars(recent.byType.map(function (t) { return { label: t.type, count: t.count }; }))
         ]),
         el("section", { class: "card" }, [
-          el("h2", {}, ["Infrações por aliado"]),
+          el("h2", {}, [t("dash.byAlly")]),
           bars(byMember)
         ])
       ]),
       el("section", {}, [
-        el("h2", {}, ["Leituras recentes"]),
-        readings.length ? miniReadings(readings.slice(0, 8)) : el("p", { class: "mute" }, ["Nenhuma leitura de desempenho ainda."])
+        el("h2", {}, [t("dash.readings")]),
+        readings.length ? miniReadings(readings.slice(0, 8)) : el("p", { class: "mute" }, [t("dash.noReadings")])
       ]),
       el("section", {}, [
-        el("h2", {}, ["Importações"]),
+        el("h2", {}, [t("dash.imports")]),
         importList(db.imports.slice(0, 6))
       ])
     ]);
@@ -521,16 +553,16 @@
   function miniReadings(rows) {
     return el("div", { class: "table-wrap" }, [
       el("table", { class: "stack-table" }, [
-        el("thead", {}, [el("tr", {}, ["Quando", "Aliado", "Poder", "Abates", "Contribuição", "Oficial"].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
+        el("thead", {}, [el("tr", {}, [t("when"), t("ally"), t("stat.power"), t("stat.kills"), t("stat.contribution"), t("officer")].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
         el("tbody", {}, rows.map(function (row) {
           const s = row.snap;
           return el("tr", {}, [
             td("Quando", fmtDate(s.date)),
-            td("Aliado", el("a", { href: "#/aliado/" + row.member.id }, [row.member.name])),
-            td("Poder", fmt(s.power)),
-            td("Abates", fmt(s.kills)),
-            td("Contribuição", fmt(s.contribution)),
-            td("Oficial", s.by || "—")
+            td(t("ally"), el("a", { href: "#/aliado/" + row.member.id }, [row.member.name])),
+            td(t("stat.power"), fmt(s.power)),
+            td(t("stat.kills"), fmt(s.kills)),
+            td(t("stat.contribution"), fmt(s.contribution)),
+            td(t("officer"), s.by || "—")
           ]);
         }))
       ])
@@ -542,17 +574,17 @@
   }
 
   function importList(records) {
-    if (!records.length) return el("p", { class: "mute" }, ["Nenhuma leva importada."]);
+    if (!records.length) return el("p", { class: "mute" }, [t("empty.imports")]);
     return el("div", { class: "table-wrap" }, [
       el("table", { class: "stack-table" }, [
-        el("thead", {}, [el("tr", {}, ["Quando", "Arquivo", "Tipo", "Entraram", ""].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
+        el("thead", {}, [el("tr", {}, [t("when"), t("file"), t("kind"), t("added"), ""].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
         el("tbody", {}, records.map(function (rec) {
           return el("tr", {}, [
             td("Quando", fmtDate(String(rec.at || "").slice(0, 10))),
             td("Arquivo", rec.filename || "—"),
-            td("Tipo", rec.kind === "infracoes" ? "Infrações" : "Desempenho"),
-            td("Entraram", String(rec.added || 0)),
-            td("", el("button", { type: "button", class: "ghost", onclick: function () { undo(rec.id); } }, ["Desfazer"]))
+            td(t("kind"), rec.kind === "infracoes" ? t("kind.infra") : t("kind.perf")),
+            td(t("added"), String(rec.added || 0)),
+            td("", el("button", { type: "button", class: "ghost", onclick: function () { undo(rec.id); } }, [t("undo")]))
           ]);
         }))
       ])
@@ -562,10 +594,10 @@
   function undo(id) {
     const rec = db.imports.find(function (i) { return i.id === id; });
     if (!rec) return;
-    if (!confirm("Desfazer a leva " + (rec.filename || "importada") + "? As linhas dela saem da conta.")) return;
+    if (!confirm(t("undo.confirm", { name: rec.filename || t("dash.imports") }))) return;
     const result = KozStore.undoImport(db, id);
     saveDb();
-    ui.notice = { type: "ok", text: "Leva desfeita: " + result.removedInfractions + " infrações e " + result.removedSnapshots + " leituras removidas." };
+    ui.notice = { type: "ok", text: t("undo.done", { infra: result.removedInfractions, snaps: result.removedSnapshots }) };
     render();
   }
 
@@ -578,29 +610,29 @@
     if (q) list = list.filter(function (m) { return KozStore.normName(m.name).includes(q) || KozStore.normName(m.gameId).includes(q); });
     list.sort(compareMembers);
     const rank = el("select", { id: "member-rank", onchange: function (e) { ui.memberRank = e.target.value; render(); } }, [
-      el("option", { value: "" }, ["Todos os ranks"])
+      el("option", { value: "" }, [t("allies.allRanks")])
     ]);
     ["R5", "R4", "R3", "R2", "R1"].forEach(function (r) {
       const o = el("option", { value: r }, [r]);
       if (ui.memberRank === r) o.selected = true;
       rank.append(o);
     });
-    const none = el("option", { value: "none" }, ["Sem rank"]);
+    const none = el("option", { value: "none" }, [t("status.none")]);
     if (ui.memberRank === "none") none.selected = true;
     rank.append(none);
     const only = el("input", { type: "checkbox", id: "only-inf", onchange: function (e) { ui.onlyInfractions = e.target.checked; render(); } });
     only.checked = ui.onlyInfractions;
     return el("div", {}, [
-      el("h1", {}, ["Aliados"]),
-      el("p", { class: "lead" }, ["Cada aliado guarda o histórico de poder, abates, contribuição e o restante do desempenho. A ficha abre o detalhe."]),
+      el("h1", {}, [t("allies.title")]),
+      el("p", { class: "lead" }, [t("allies.lead")]),
       importer("desempenho"),
       el("div", { class: "filters" }, [
-        el("input", { id: "member-q", type: "search", placeholder: "Buscar nome ou ID", value: ui.memberQ, "aria-label": "Buscar aliado", oninput: function (e) { ui.memberQ = e.target.value; render(); } }),
+        el("input", { id: "member-q", type: "search", placeholder: t("allies.search"), value: ui.memberQ, "aria-label": t("allies.searchLabel"), oninput: function (e) { ui.memberQ = e.target.value; render(); } }),
         rank,
-        el("label", { class: "row" }, [only, "Com infrações"]),
-        el("a", { class: "primary", href: "#/aliado/novo", style: "display:inline-flex;align-items:center;text-decoration:none;color:#fff7ef;padding:0 14px;border-radius:8px;min-height:44px" }, ["Novo aliado"])
+        el("label", { class: "row" }, [only, t("allies.withInfra")]),
+        el("a", { class: "primary", href: "#/aliado/novo", style: "display:inline-flex;align-items:center;text-decoration:none;color:#fff7ef;padding:0 14px;border-radius:8px;min-height:44px" }, [t("allies.new")])
       ]),
-      list.length ? memberTable(list) : el("p", { class: "mute" }, ["Nenhum aliado com esse filtro."])
+      list.length ? memberTable(list) : el("p", { class: "mute" }, [t("allies.empty")])
     ]);
   }
 
@@ -640,28 +672,28 @@
     return el("div", { class: "table-wrap" }, [
       el("table", { class: "stack-table" }, [
         el("thead", {}, [el("tr", {}, [
-          sortTh("Nome", "name"),
+          sortTh(t("allies.name"), "name"),
           el("th", { scope: "col" }, ["ID"]),
-          sortTh("Rank", "rank"),
-          sortTh("Poder", "power"),
-          sortTh("Abates", "kills"),
-          sortTh("Contribuição", "contribution"),
-          sortTh("Infrações", "infractions"),
-          el("th", { scope: "col" }, ["Situação"])
+          sortTh(t("col.rank"), "rank"),
+          sortTh(t("stat.power"), "power"),
+          sortTh(t("stat.kills"), "kills"),
+          sortTh(t("stat.contribution"), "contribution"),
+          sortTh(t("nav.infractions"), "infractions"),
+          el("th", { scope: "col" }, [t("allies.status")])
         ])]),
         el("tbody", {}, list.map(function (m) {
           const power = KozStore.currentStat(m, "power");
           const kills = KozStore.currentStat(m, "kills");
           const contrib = KozStore.currentStat(m, "contribution");
           return el("tr", { class: m.status === "inativo" ? "inativo" : "" }, [
-            td("Nome", el("a", { href: "#/aliado/" + m.id }, [m.name])),
+            td(t("allies.name"), el("a", { href: "#/aliado/" + m.id }, [m.name])),
             td("ID", m.gameId || "—"),
-            td("Rank", rankBadge(m.rank)),
-            td("Poder", power ? el("span", {}, [fmt(power.value), " ", deltaNode(power.delta)]) : "—"),
-            td("Abates", kills ? fmt(kills.value) : "—"),
-            td("Contribuição", contrib ? fmt(contrib.value) : "—"),
-            td("Infrações", String(KozStore.countFor(db, m.id))),
-            td("Situação", statusBadge(m.status))
+            td(t("col.rank"), rankBadge(m.rank)),
+            td(t("stat.power"), power ? el("span", {}, [fmt(power.value), " ", deltaNode(power.delta)]) : "—"),
+            td(t("stat.kills"), kills ? fmt(kills.value) : "—"),
+            td(t("stat.contribution"), contrib ? fmt(contrib.value) : "—"),
+            td(t("nav.infractions"), String(KozStore.countFor(db, m.id))),
+            td(t("allies.status"), statusBadge(m.status))
           ]);
         }))
       ])
@@ -672,23 +704,23 @@
     const id = route().id;
     if (id === "novo") {
       return el("div", {}, [
-        el("p", {}, [el("a", { href: "#/aliados" }, ["Aliados"])]),
-        el("h1", {}, ["Novo aliado"]),
+        el("p", {}, [el("a", { href: "#/aliados" }, [t("nav.allies")])]),
+        el("h1", {}, [t("allies.new")]),
         memberForm(null)
       ]);
     }
     const member = memberById(id);
     if (!member) {
-      return el("div", {}, [el("h1", {}, ["Aliado não encontrado"]), el("a", { href: "#/aliados" }, ["Voltar aos aliados"])]);
+      return el("div", {}, [el("h1", {}, [t("ally.missing")]), el("a", { href: "#/aliados" }, [t("ally.back")])]);
     }
     return el("div", {}, [
-      el("p", {}, [el("a", { href: "#/aliados" }, ["Aliados"])]),
+      el("p", {}, [el("a", { href: "#/aliados" }, [t("nav.allies")])]),
       ui.edit ? memberForm(member) : memberHead(member),
       statBoard(member),
       chartBlock(member),
       el("div", { class: "split" }, [
-        el("section", {}, [el("h2", {}, ["Histórico"]), historyTable(member), readingForm(member)]),
-        el("section", {}, [el("h2", {}, ["Infrações"]), memberInfractions(member)])
+        el("section", {}, [el("h2", {}, [t("ally.history")]), historyTable(member), readingForm(member)]),
+        el("section", {}, [el("h2", {}, [t("nav.infractions")]), memberInfractions(member)])
       ])
     ]);
   }
@@ -697,14 +729,14 @@
     return el("div", { class: "person" }, [
       el("div", {}, [
         el("h1", {}, [member.name]),
-        el("div", { class: "row" }, [rankBadge(member.rank), statusBadge(member.status), el("span", { class: "mute" }, [member.gameId ? "ID " + member.gameId : "Sem ID"])])
+        el("div", { class: "row" }, [rankBadge(member.rank), statusBadge(member.status), el("span", { class: "mute" }, [member.gameId ? "ID " + member.gameId : t("ally.noId")])])
       ]),
-      el("button", { type: "button", class: "ghost", onclick: function () { ui.edit = true; render(); } }, ["Editar ficha"])
+      el("button", { type: "button", class: "ghost", onclick: function () { ui.edit = true; render(); } }, [t("ally.edit")])
     ]);
   }
 
   function memberForm(member) {
-    const rank = el("select", { name: "rank" }, [el("option", { value: "" }, ["Sem rank"])]);
+    const rank = el("select", { name: "rank" }, [el("option", { value: "" }, [t("status.none")])]);
     ["R1", "R2", "R3", "R4", "R5"].forEach(function (r) {
       const o = el("option", { value: r }, [r]);
       if (member && member.rank === r) o.selected = true;
@@ -712,22 +744,22 @@
     });
     const status = el("select", { name: "status" });
     Object.keys(STATUS).forEach(function (key) {
-      const o = el("option", { value: key }, [STATUS[key]]);
+      const o = el("option", { value: key }, [statusLabel(key)]);
       if ((member ? member.status : "ativo") === key) o.selected = true;
       status.append(o);
     });
     const form = el("form", { class: "card", onsubmit: function (e) { saveMember(e, member); } }, [
       el("div", { class: "fields" }, [
-        field("Nome no jogo", el("input", { name: "name", required: true, maxlength: "80", value: member ? member.name : "" })),
-        field("ID do jogador", el("input", { name: "gameId", maxlength: "40", value: member ? member.gameId : "" })),
-        field("Rank", rank),
-        field("Situação", status)
+        field(t("ally.gameName"), el("input", { name: "name", required: true, maxlength: "80", value: member ? member.name : "" })),
+        field(t("col.id"), el("input", { name: "gameId", maxlength: "40", value: member ? member.gameId : "" })),
+        field(t("col.rank"), rank),
+        field(t("allies.status"), status)
       ]),
-      field("Notas do oficial", el("textarea", { name: "notes", maxlength: "2000" }, [member ? member.notes : ""])),
+      field(t("ally.notes"), el("textarea", { name: "notes", maxlength: "2000" }, [member ? member.notes : ""])),
       el("div", { class: "row" }, [
-        el("button", { class: "primary", type: "submit" }, [member ? "Guardar ficha" : "Criar aliado"]),
-        member ? el("button", { type: "button", class: "ghost", onclick: function () { ui.edit = false; render(); } }, ["Cancelar"]) : null,
-        member && session.role === "R5" ? el("button", { type: "button", class: "danger", onclick: function () { deleteMember(member); } }, ["Apagar aliado"]) : null
+        el("button", { class: "primary", type: "submit" }, [member ? t("ally.save") : t("ally.create")]),
+        member ? el("button", { type: "button", class: "ghost", onclick: function () { ui.edit = false; render(); } }, [t("ally.cancel")]) : null,
+        member && session.role === "R5" ? el("button", { type: "button", class: "danger", onclick: function () { deleteMember(member); } }, [t("ally.delete")]) : null
       ])
     ]);
     if (member && member.notes && !ui.edit) return form;
@@ -742,21 +774,21 @@
     const rank = KozStore.normRank(fd.get("rank"));
     const status = String(fd.get("status") || "ativo");
     const notes = String(fd.get("notes") || "").trim();
-    if (!name) return fail("Dê um nome ao aliado.");
-    if (rank === null) return fail("O rank fica entre R1 e R5.");
-    if (!STATUS[status]) return fail("Situação inválida.");
-    if (gameId && db.members.some(function (m) { return m.gameId === gameId && (!member || m.id !== member.id); })) return fail("Já existe um aliado com esse ID.");
+    if (!name) return fail(t("ally.needName"));
+    if (rank === null) return fail(t("ally.badRank"));
+    if (!STATUS[status]) return fail(t("ally.badStatus"));
+    if (gameId && db.members.some(function (m) { return m.gameId === gameId && (!member || m.id !== member.id); })) return fail(t("ally.dupId"));
     const sameName = db.members.find(function (m) {
       return KozStore.normName(m.name) === KozStore.normName(name) && (!member || m.id !== member.id);
     });
-    if (sameName && !gameId && !sameName.gameId) return fail("Já existe um aliado com esse nome. Informe o ID para distinguir.");
+    if (sameName && !gameId && !sameName.gameId) return fail(t("ally.dupName"));
     const at = new Date().toISOString();
     if (!member) {
       const created = { id: KozStore.newId(), name: name, gameId: gameId, rank: rank || "", status: status, notes: notes, createdAt: at, updatedAt: at, snapshots: [] };
       db.members.push(created);
       saveDb();
       ui.edit = false;
-      go("#/aliado/" + created.id, name + " entrou no conselho.");
+      go("#/aliado/" + created.id, t("ally.created", { name: name }));
       return;
     }
     member.name = name;
@@ -767,7 +799,7 @@
     member.updatedAt = at;
     ui.edit = false;
     saveDb();
-    ui.notice = { type: "ok", text: "Ficha de " + name + " atualizada." };
+    ui.notice = { type: "ok", text: t("ally.saved", { name: name }) };
     render();
   }
 
@@ -778,26 +810,26 @@
 
   function deleteMember(member) {
     if (session.role !== "R5") return;
-    if (!confirm("Apagar " + member.name + " e as infrações desse aliado?")) return;
+    if (!confirm(t("ally.deleteConfirm", { name: member.name }))) return;
     db.infractions = db.infractions.filter(function (i) { return i.memberId !== member.id; });
     db.members = db.members.filter(function (m) { return m.id !== member.id; });
     saveDb();
-    go("#/aliados", member.name + " saiu do conselho, com as infrações dele.");
+    go("#/aliados", t("ally.deleted", { name: member.name }));
   }
 
   function statBoard(member) {
     const cards = ["power", "kills", "contribution"].map(function (key) { return statCard(member, key); });
     const count = KozStore.countFor(db, member.id);
     cards.push(el("article", { class: "kpi" }, [
-      el("span", {}, ["Infrações"]),
+      el("span", {}, [t("nav.infractions")]),
       el("b", {}, [String(count)]),
-      el("span", { class: "mute" }, [count ? "No histórico deste aliado" : "Nenhuma infração contabilizada"])
+      el("span", { class: "mute" }, [count ? t("ally.infraHist") : t("ally.noInfra")])
     ]));
     const board = el("div", { class: "statgrid" }, cards);
     const castle = KozStore.currentStat(member, "castle");
     const extra = el("p", { class: "mute" }, [
-      castle ? "Castelo " + fmt(castle.value) + ". " : "",
-      member.notes ? member.notes : "Sem notas de oficial."
+      castle ? t("ally.castle", { n: fmt(castle.value) }) : "",
+      member.notes ? member.notes : t("ally.noNotes")
     ]);
     return el("div", {}, [board, extra]);
   }
@@ -807,19 +839,19 @@
     const avg = KozStore.allianceAverage(db, key);
     const place = KozStore.placeFor(db, member, key);
     const hint = [];
-    if (avg != null) hint.push("Média " + fmt(avg));
-    if (place) hint.push(place.place + "º de " + place.of);
+    if (avg != null) hint.push(t("ally.avg", { n: fmt(avg) }));
+    if (place) hint.push(t("ally.placeShort", { place: place.place, of: place.of }));
     if (stat && stat.date) hint.push(fmtDate(stat.date));
     return el("article", { class: "kpi" }, [
-      el("span", {}, [STAT_LABEL[key]]),
+      el("span", {}, [statLabel(key)]),
       el("b", {}, [stat ? fmt(stat.value) : "—"]),
-      stat && stat.delta != null ? deltaNode(stat.delta) : el("span", { class: "mute" }, [stat ? "Primeira leitura" : "Sem leitura"]),
+      stat && stat.delta != null ? deltaNode(stat.delta) : el("span", { class: "mute" }, [stat ? t("ally.first") : t("ally.noReading")]),
       el("span", { class: "mute" }, [hint.join(" · ") || "—"])
     ]);
   }
 
   function chartBlock(member) {
-    const keys = Object.keys(STAT_LABEL);
+    const keys = statKeys();
     const tabs = el("div", { class: "tabs", role: "tablist" }, keys.map(function (key) {
       return el("button", {
         type: "button",
@@ -827,15 +859,15 @@
         role: "tab",
         "aria-pressed": ui.stat === key ? "true" : "false",
         onclick: function () { ui.stat = key; render(); }
-      }, [STAT_LABEL[key]]);
+      }, [statLabel(key)]);
     }));
     const series = KozStore.statSeries(member, ui.stat);
     const place = KozStore.placeFor(db, member, ui.stat);
     return el("section", { class: "card" }, [
-      el("h2", {}, ["Série de " + STAT_LABEL[ui.stat].toLowerCase()]),
+      el("h2", {}, [t("ally.series", { stat: statLabel(ui.stat) })]),
       tabs,
-      series.length ? chartSvg(series, STAT_LABEL[ui.stat] + " de " + member.name) : el("p", { class: "mute" }, ["Ainda não há leituras deste número."]),
-      place ? el("p", { class: "mute" }, [member.name + " está em " + place.place + "º lugar em " + STAT_LABEL[ui.stat].toLowerCase() + ", entre " + place.of + " aliados com esse número."]) : null
+      series.length ? chartSvg(series, t("ally.chart", { stat: statLabel(ui.stat), name: member.name })) : el("p", { class: "mute" }, [t("ally.noSeries")]),
+      place ? el("p", { class: "mute" }, [t("ally.place", { name: member.name, place: place.place, stat: statLabel(ui.stat), of: place.of })]) : null
     ]);
   }
 
@@ -863,7 +895,8 @@
     path.setAttribute("stroke", "currentColor");
     path.setAttribute("stroke-width", "2.5");
     svg.appendChild(path);
-    const compact = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
+    const loc = KozI18n.lang() === "pt" ? "pt-BR" : KozI18n.lang() === "es" ? "es" : "en-US";
+    const compact = new Intl.NumberFormat(loc, { notation: "compact", maximumFractionDigits: 1 });
     points.forEach(function (p, i) {
       const c = document.createElementNS(ns, "circle");
       c.setAttribute("cx", x(i).toFixed(1));
@@ -887,9 +920,9 @@
 
   function historyTable(member) {
     const snaps = (member.snapshots || []).slice().sort(KozStore.cmpSnap);
-    if (!snaps.length) return el("p", { class: "mute" }, ["Sem leituras. Registre uma abaixo ou importe o CSV de desempenho."]);
+    if (!snaps.length) return el("p", { class: "mute" }, [t("ally.noSnaps")]);
     const deltas = {};
-    Object.keys(STAT_LABEL).forEach(function (key) {
+    statKeys().forEach(function (key) {
       deltas[key] = new Map();
       let prev = null;
       snaps.forEach(function (s) {
@@ -900,17 +933,17 @@
     });
     return el("div", { class: "table-wrap" }, [
       el("table", { class: "stack-table" }, [
-        el("thead", {}, [el("tr", {}, ["Data", "Poder", "Δ", "Abates", "Contribuição", "Castelo", "Oficial", ""].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
+        el("thead", {}, [el("tr", {}, [t("col.date"), t("stat.power"), t("read.delta"), t("stat.kills"), t("stat.contribution"), t("stat.castle"), t("officer"), ""].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
         el("tbody", {}, snaps.slice().reverse().map(function (s) {
           return el("tr", {}, [
-            td("Data", fmtDate(s.date)),
-            td("Poder", fmt(s.power)),
-            td("Δ poder", deltaNode(deltas.power.get(s.id))),
-            td("Abates", fmt(s.kills)),
-            td("Contribuição", fmt(s.contribution)),
-            td("Castelo", fmt(s.castle)),
-            td("Oficial", s.by || "—"),
-            td("", el("button", { type: "button", class: "ghost", onclick: function () { deleteSnap(member, s.id); } }, ["Apagar"]))
+            td(t("col.date"), fmtDate(s.date)),
+            td(t("stat.power"), fmt(s.power)),
+            td("Δ " + t("stat.power"), deltaNode(deltas.power.get(s.id))),
+            td(t("stat.kills"), fmt(s.kills)),
+            td(t("stat.contribution"), fmt(s.contribution)),
+            td(t("stat.castle"), fmt(s.castle)),
+            td(t("officer"), s.by || "—"),
+            td("", el("button", { type: "button", class: "ghost", onclick: function () { deleteSnap(member, s.id); } }, [t("action.delete")]))
           ]);
         }))
       ])
@@ -918,27 +951,27 @@
   }
 
   function deleteSnap(member, id) {
-    if (!confirm("Apagar esta leitura do histórico?")) return;
+    if (!confirm(t("ally.snapGone"))) return;
     member.snapshots = member.snapshots.filter(function (s) { return s.id !== id; });
     saveDb();
-    ui.notice = { type: "ok", text: "Leitura apagada." };
+    ui.notice = { type: "ok", text: t("ally.snapDeleted") };
     render();
   }
 
   function readingForm(member) {
     return el("form", { class: "card", style: "margin-top:12px", onsubmit: function (e) { saveReading(e, member); } }, [
-      el("h3", {}, ["Nova leitura"]),
+      el("h3", {}, [t("reading.new")]),
       el("div", { class: "fields" }, [
-        field("Data", el("input", { type: "date", name: "date", required: true, value: KozStore.todayIso() })),
-        numField("power", "Poder"),
-        numField("kills", "Abates"),
-        numField("castle", "Castelo"),
-        numField("contribution", "Contribuição"),
-        numField("donations", "Doações"),
-        numField("troops", "Tropas")
+        field(t("col.date"), el("input", { type: "date", name: "date", required: true, value: KozStore.todayIso() })),
+        numField("power", t("stat.power")),
+        numField("kills", t("stat.kills")),
+        numField("castle", t("stat.castle")),
+        numField("contribution", t("stat.contribution")),
+        numField("donations", t("stat.donations")),
+        numField("troops", t("stat.troops"))
       ]),
-      field("Nota", el("input", { name: "note", maxlength: "2000" })),
-      el("button", { class: "primary", type: "submit" }, ["Guardar leitura"])
+      field(t("ally.note"), el("input", { name: "note", maxlength: "2000" })),
+      el("button", { class: "primary", type: "submit" }, [t("ally.saveReading")])
     ]);
   }
 
@@ -950,7 +983,7 @@
     e.preventDefault();
     const fd = new FormData(e.target);
     const date = KozCsv.parseDate(fd.get("date"));
-    if (!date) return fail("Data inválida.");
+    if (!date) return fail(t("ally.badDate"));
     const stats = {};
     let any = false;
     KozStore.STATS.forEach(function (key) {
@@ -961,8 +994,8 @@
       stats[key] = n;
       if (any !== "bad") any = true;
     });
-    if (any === "bad") return fail("Há um número que não deu para ler. Use 1500000 ou 1.500.000.");
-    if (!any) return fail("Informe pelo menos um número de desempenho.");
+    if (any === "bad") return fail(t("ally.badNumber"));
+    if (!any) return fail(t("ally.needStat"));
     member.snapshots.push(Object.assign({
       id: KozStore.newId(),
       date: date,
@@ -974,14 +1007,14 @@
     member.snapshots.sort(KozStore.cmpSnap);
     member.updatedAt = new Date().toISOString();
     saveDb();
-    ui.notice = { type: "ok", text: "Leitura de " + member.name + " guardada." };
+    ui.notice = { type: "ok", text: t("ally.readingSaved", { name: member.name }) };
     render();
   }
 
   function memberInfractions(member) {
     const rows = db.infractions.filter(function (i) { return i.memberId === member.id; })
       .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) || String(b.at || "").localeCompare(String(a.at || "")); });
-    if (!rows.length) return el("p", { class: "mute" }, ["Nenhuma infração contabilizada para " + member.name + "."]);
+    if (!rows.length) return el("p", { class: "mute" }, [t("infra.noneFor", { name: member.name })]);
     const byType = {};
     rows.forEach(function (i) { byType[i.type] = (byType[i.type] || 0) + 1; });
     const summary = Object.keys(byType).sort(function (a, b) { return byType[b] - byType[a]; }).map(function (type) {
@@ -996,17 +1029,17 @@
   function infractionTable(rows) {
     return el("div", { class: "table-wrap" }, [
       el("table", { class: "stack-table" }, [
-        el("thead", {}, [el("tr", {}, ["Data", "Aliado", "Tipo", "Descrição", "Print", ""].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
+        el("thead", {}, [el("tr", {}, [t("col.date"), t("ally"), t("col.type"), t("col.detail"), t("col.evidence"), ""].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
         el("tbody", {}, rows.map(function (inf) {
           const m = memberById(inf.memberId);
           const evidence = inf.evidence || inf.sourceFile || "—";
           return el("tr", {}, [
-            td("Data", fmtDate(inf.date)),
-            td("Aliado", m ? el("a", { href: "#/aliado/" + m.id }, [m.name]) : "—"),
-            td("Tipo", inf.type || "—"),
-            td("Descrição", el("span", { class: "clip" }, [inf.detail || "—"])),
-            td("Print", el("span", { class: "clip", title: evidence }, [evidence])),
-            td("", el("button", { type: "button", class: "ghost", onclick: function () { deleteInfraction(inf.id); } }, ["Apagar"]))
+            td(t("col.date"), fmtDate(inf.date)),
+            td(t("ally"), m ? el("a", { href: "#/aliado/" + m.id }, [m.name]) : "—"),
+            td(t("col.type"), inf.type || "—"),
+            td(t("col.detail"), el("span", { class: "clip" }, [inf.detail || "—"])),
+            td(t("col.evidence"), el("span", { class: "clip", title: evidence }, [evidence])),
+            td("", el("button", { type: "button", class: "ghost", onclick: function () { deleteInfraction(inf.id); } }, [t("action.delete")]))
           ]);
         }))
       ])
@@ -1014,10 +1047,10 @@
   }
 
   function deleteInfraction(id) {
-    if (!confirm("Apagar esta infração da conta?")) return;
+    if (!confirm(t("infra.deleteConfirm"))) return;
     db.infractions = db.infractions.filter(function (i) { return i.id !== id; });
     saveDb();
-    ui.notice = { type: "ok", text: "Infração apagada da conta." };
+    ui.notice = { type: "ok", text: t("infra.deleted") };
     render();
   }
 
@@ -1033,8 +1066,8 @@
       });
     }
     rows.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) || String(b.at || "").localeCompare(String(a.at || "")); });
-    const type = el("select", { id: "inf-type", "aria-label": "Filtrar por tipo", onchange: function (e) { ui.infType = e.target.value; render(); } }, [
-      el("option", { value: "" }, ["Todos os tipos"])
+    const type = el("select", { id: "inf-type", "aria-label": t("infra.searchLabel"), onchange: function (e) { ui.infType = e.target.value; render(); } }, [
+      el("option", { value: "" }, [t("infra.allTypes")])
     ]);
     tally.byType.forEach(function (t) {
       const o = el("option", { value: t.type }, [t.type + " (" + t.count + ")"]);
@@ -1042,24 +1075,24 @@
       type.append(o);
     });
     return el("div", {}, [
-      el("h1", {}, ["Infrações"]),
-      el("p", { class: "lead" }, ["Cada linha do CSV gerado dos prints vira uma infração na conta do membro. O nome ou o ID liga a linha ao aliado."]),
+      el("h1", {}, [t("infra.title")]),
+      el("p", { class: "lead" }, [t("infra.lead")]),
       importer("infracoes"),
       el("div", { class: "split", style: "margin:16px 0" }, [
-        el("section", { class: "card" }, [el("h2", {}, ["Por tipo"]), bars(tally.byType.map(function (t) { return { label: t.type, count: t.count }; }))]),
-        el("section", { class: "card" }, [el("h2", {}, ["Por aliado"]), bars(tally.byMember.slice(0, 10).map(function (row) {
+        el("section", { class: "card" }, [el("h2", {}, [t("infra.byType")]), bars(tally.byType.map(function (t) { return { label: t.type, count: t.count }; }))]),
+        el("section", { class: "card" }, [el("h2", {}, [t("infra.byAlly")]), bars(tally.byMember.slice(0, 10).map(function (row) {
           const m = memberById(row.memberId);
-          return { label: m ? m.name : "Aliado removido", count: row.count, href: m ? "#/aliado/" + m.id : "" };
+          return { label: m ? m.name : t("removed"), count: row.count, href: m ? "#/aliado/" + m.id : "" };
         }))])
       ]),
       el("div", { class: "filters" }, [
-        el("input", { id: "inf-q", type: "search", placeholder: "Buscar aliado, tipo ou print", value: ui.infQ, "aria-label": "Buscar infração", oninput: function (e) { ui.infQ = e.target.value; render(); } }),
+        el("input", { id: "inf-q", type: "search", placeholder: t("infra.search"), value: ui.infQ, "aria-label": t("infra.searchLabel"), oninput: function (e) { ui.infQ = e.target.value; render(); } }),
         type,
-        el("button", { type: "button", class: "ghost", onclick: exportTally }, ["Baixar contagem"])
+        el("button", { type: "button", class: "ghost", onclick: exportTally }, [t("infra.export")])
       ]),
-      rows.length ? infractionTable(rows) : el("p", { class: "mute" }, ["Nenhuma infração com esse filtro."]),
+      rows.length ? infractionTable(rows) : el("p", { class: "mute" }, [t("infra.empty")]),
       manualInfraction(),
-      el("h2", {}, ["Levas importadas"]),
+      el("h2", {}, [t("infra.batches")]),
       importList(db.imports.filter(function (i) { return i.kind === "infracoes"; }).slice(0, 12))
     ]);
   }
@@ -1069,7 +1102,7 @@
     db.members.slice().sort(function (a, b) { return KozStore.countFor(db, b.id) - KozStore.countFor(db, a.id); }).forEach(function (m) {
       const cell = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
       lines.push([
-        m.name, m.gameId, m.rank, STATUS[m.status] || "",
+        m.name, m.gameId, m.rank, statusLabel(m.status),
         KozStore.countFor(db, m.id),
         statNum(m, "power"), statNum(m, "kills"), statNum(m, "contribution"), statNum(m, "castle")
       ].map(cell).join(";"));
@@ -1083,24 +1116,24 @@
   }
 
   function manualInfraction() {
-    const select = el("select", { name: "member", required: true }, [el("option", { value: "" }, ["Escolha o aliado"])]);
+    const select = el("select", { name: "member", required: true }, [el("option", { value: "" }, [t("infra.pickAlly")])]);
     db.members.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); }).forEach(function (m) {
       select.append(el("option", { value: m.id }, [m.name]));
     });
     const listId = "inf-type-list";
-    const known = TYPES.concat(KozStore.tally(db).byType.map(function (t) { return t.type; }));
+    const known = typeList().concat(KozStore.tally(db).byType.map(function (t) { return t.type; }));
     const unique = known.filter(function (t, i) { return known.indexOf(t) === i; });
     return el("form", { class: "card", style: "margin-top:16px", onsubmit: saveManualInfraction }, [
-      el("h2", {}, ["Lançar uma infração"]),
+      el("h2", {}, [t("infra.manual")]),
       el("div", { class: "fields" }, [
-        field("Aliado", select),
-        field("Data", el("input", { type: "date", name: "date", required: true, value: KozStore.todayIso() })),
-        field("Tipo", el("input", { name: "type", list: listId, required: true, maxlength: "80" })),
-        field("Print", el("input", { name: "evidence", maxlength: "240", placeholder: "nome do arquivo do print" }))
+        field(t("ally"), select),
+        field(t("col.date"), el("input", { type: "date", name: "date", required: true, value: KozStore.todayIso() })),
+        field(t("col.type"), el("input", { name: "type", list: listId, required: true, maxlength: "80" })),
+        field("Print", el("input", { name: "evidence", maxlength: "240", placeholder: t("infra.shotPh") }))
       ]),
-      field("Descrição", el("input", { name: "detail", maxlength: "2000" })),
+      field(t("col.detail"), el("input", { name: "detail", maxlength: "2000" })),
       el("datalist", { id: listId }, unique.map(function (t) { return el("option", { value: t }); })),
-      el("button", { class: "primary", type: "submit" }, ["Contabilizar"])
+      el("button", { class: "primary", type: "submit" }, [t("infra.count")])
     ]);
   }
 
@@ -1110,9 +1143,9 @@
     const member = memberById(String(fd.get("member") || ""));
     const date = KozCsv.parseDate(fd.get("date"));
     const type = String(fd.get("type") || "").trim();
-    if (!member) return fail("Escolha o aliado.");
-    if (!date) return fail("Data inválida.");
-    if (!type) return fail("Informe o tipo da infração.");
+    if (!member) return fail(t("infra.pickAlly"));
+    if (!date) return fail(t("ally.badDate"));
+    if (!type) return fail(t("infra.needType"));
     db.infractions.push({
       id: KozStore.newId(),
       memberId: member.id,
@@ -1126,14 +1159,14 @@
       at: new Date().toISOString()
     });
     saveDb();
-    ui.notice = { type: "ok", text: "Infração de " + member.name + " contabilizada." };
+    ui.notice = { type: "ok", text: t("infra.saved", { name: member.name }) };
     render();
   }
 
   function importer(kind) {
     const title = kind === "infracoes"
-      ? "Solte o CSV gerado a partir dos prints. Cada linha entra na conta do membro."
-      : "Solte o CSV de desempenho. Cada linha vira uma leitura no histórico do aliado.";
+      ? t("import.infra")
+      : t("import.perf");
     const box = el("div", {
       class: "drop",
       ondragover: function (e) { e.preventDefault(); e.currentTarget.classList.add("over"); },
@@ -1147,11 +1180,11 @@
     }, [
       el("p", {}, [title]),
       el("div", { class: "row" }, [
-        el("button", { type: "button", class: "primary", onclick: function () { pickFile(".csv,text/csv,text/plain", function (f) { readImportFile(f, kind); }); } }, ["Escolher CSV"]),
-        el("button", { type: "button", class: "ghost", onclick: function () { download(kind === "infracoes" ? "modelo-infracoes.csv" : "modelo-desempenho.csv", "\uFEFF" + TEMPLATES[kind], "text/csv;charset=utf-8"); } }, ["Baixar modelo"])
+        el("button", { type: "button", class: "primary", onclick: function () { pickFile(".csv,text/csv,text/plain", function (f) { readImportFile(f, kind); }); } }, [t("import.choose")]),
+        el("button", { type: "button", class: "ghost", onclick: function () { download(kind === "infracoes" ? "modelo-infracoes.csv" : "modelo-desempenho.csv", "\uFEFF" + TEMPLATES[kind], "text/csv;charset=utf-8"); } }, [t("import.template")])
       ]),
-      field("Ou cole o CSV", el("textarea", { id: "csv-paste", placeholder: kind === "infracoes" ? "data;membro;tipo;descricao;print" : "data;membro;id;poder;abates" })),
-      el("button", { type: "button", class: "ghost", onclick: function () { readImportText(document.getElementById("csv-paste").value, "colado.csv", kind); } }, ["Ler texto"])
+      field(t("import.paste"), el("textarea", { id: "csv-paste", placeholder: kind === "infracoes" ? "data;membro;tipo;descricao;print" : "data;membro;id;poder;abates" })),
+      el("button", { type: "button", class: "ghost", onclick: function () { readImportText(document.getElementById("csv-paste").value, "colado.csv", kind); } }, [t("import.read")])
     ]);
     const kids = [box];
     if (ui.pending && ui.pending.kind === kind) kids.push(mapper(ui.pending));
@@ -1160,13 +1193,13 @@
 
   async function readImportFile(file, kind) {
     try { readImportText(await readTextFile(file), file.name || "import.csv", kind); }
-    catch (e) { fail("Não consegui ler o arquivo."); }
+    catch (e) { fail(t("err.file")); }
   }
 
   function readImportText(text, filename, kind) {
     const all = KozCsv.parseCsv(text || "");
-    if (!all.length) return fail("Não encontrei linhas nesse CSV.");
-    if (all.length > KozStore.MAX_ROWS + 1) return fail("O CSV passa de 5000 linhas. Divida o arquivo.");
+    if (!all.length) return fail(t("import.empty"));
+    if (all.length > KozStore.MAX_ROWS + 1) return fail(t("import.tooMany"));
     ui.pending = { kind: kind, filename: filename, all: all, header: true, mapping: null, mapSig: "", batchType: "" };
     ui.notice = null;
     render();
@@ -1175,12 +1208,12 @@
   function pendingTable(p) {
     if (p.header) {
       return {
-        headers: (p.all[0] || []).map(function (h, i) { return String(h || "").trim() || ("Coluna " + (i + 1)); }),
+        headers: (p.all[0] || []).map(function (h, i) { return String(h || "").trim() || t("import.column", { n: i + 1 }); }),
         rows: p.all.slice(1)
       };
     }
     const n = p.all.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
-    return { headers: Array.from({ length: n }, function (_, i) { return "Coluna " + (i + 1); }), rows: p.all };
+    return { headers: Array.from({ length: n }, function (_, i) { return t("import.column", { n: i + 1 }); }), rows: p.all };
   }
 
   function ensureMapping(p) {
@@ -1196,28 +1229,28 @@
 
   function mapper(p) {
     const table = ensureMapping(p);
-    const fields = FIELDS[p.kind];
+    const fields = fieldsFor(p.kind);
     const opts = { rows: table.rows, header: p.header, mapping: p.mapping, batchType: p.batchType, today: KozStore.todayIso() };
     const plan = p.kind === "infracoes" ? KozStore.planInfractions(db, opts) : KozStore.planPerformance(db, opts);
     const can = Number(p.mapping.name) >= 0 || Number(p.mapping.gameId) >= 0;
     const head = el("input", { type: "checkbox", id: "csv-header", onchange: function (e) { p.header = e.target.checked; p.mapSig = ""; render(); } });
     head.checked = p.header !== false;
     const summary = p.kind === "infracoes"
-      ? plan.items.length + " infrações entram na conta. " + plan.creates.length + " aliados novos. " + plan.skippedDuplicates + " repetidas. " + plan.errors.length + " com erro."
-      : plan.items.filter(function (item) { return item.hasStat; }).length + " leituras entram no histórico. " + plan.creates.length + " aliados novos. " + plan.skippedDuplicates + " repetidas. " + plan.errors.length + " com erro.";
+      ? t("sum.infra", { items: plan.items.length, creates: plan.creates.length, dups: plan.skippedDuplicates, errors: plan.errors.length })
+      : t("sum.perf", { items: plan.items.filter(function (item) { return item.hasStat; }).length, creates: plan.creates.length, dups: plan.skippedDuplicates, errors: plan.errors.length });
     return el("form", { class: "card stack", onsubmit: function (e) { e.preventDefault(); confirmImport(); } }, [
-      el("h2", {}, ["Mapa de " + p.filename]),
-      el("p", { class: "mute" }, [table.rows.length + " linhas de dados. A primeira linha é cabeçalho se os nomes das colunas estiverem nela."]),
-      el("label", { class: "row" }, [head, "Primeira linha é cabeçalho"]),
+      el("h2", {}, [t("import.map", { name: p.filename })]),
+      el("p", { class: "mute" }, [t("import.rows", { n: table.rows.length })]),
+      el("label", { class: "row" }, [head, t("import.header")]),
       el("div", { class: "fields" }, fields.map(function (pair) { return field(pair[1], columnSelect(table.headers, p.mapping, pair[0])); })),
-      p.kind === "infracoes" && !(Number(p.mapping.type) >= 0) ? field("Tipo desta leva, se a coluna não existir", el("input", { id: "batch-type", value: p.batchType, maxlength: "80", placeholder: "NAP", oninput: function (e) { p.batchType = e.target.value; } })) : null,
-      el("p", {}, [plan.fatal ? "O CSV passa de 5000 linhas." : summary]),
-      plan.assumedDates ? el("p", { class: "mute" }, [plan.assumedDates + " linhas sem data ficam com a data de hoje."]) : null,
-      plan.errors.length ? el("ul", {}, plan.errors.slice(0, 6).map(function (err) { return el("li", {}, ["Linha " + err.line + ": " + reasonLabel(err.reason)]); })) : null,
+      p.kind === "infracoes" && !(Number(p.mapping.type) >= 0) ? field(t("import.batchType"), el("input", { id: "batch-type", value: p.batchType, maxlength: "80", placeholder: "NAP", oninput: function (e) { p.batchType = e.target.value; } })) : null,
+      el("p", {}, [plan.fatal ? t("import.tooManyShort") : summary]),
+      plan.assumedDates ? el("p", { class: "mute" }, [t("import.assumed", { n: plan.assumedDates })]) : null,
+      plan.errors.length ? el("ul", {}, plan.errors.slice(0, 6).map(function (err) { return el("li", {}, [t("import.line", { line: err.line, reason: reasonLabel(err.reason) })]); })) : null,
       previewTable(table, p.mapping, fields),
       el("div", { class: "row" }, [
-        el("button", { class: "primary", type: "submit", disabled: !can || !!plan.fatal }, [p.kind === "infracoes" ? "Contabilizar infrações" : "Guardar desempenho"]),
-        el("button", { type: "button", class: "ghost", onclick: function () { ui.pending = null; render(); } }, ["Cancelar"])
+        el("button", { class: "primary", type: "submit", disabled: !can || !!plan.fatal }, [p.kind === "infracoes" ? t("import.countInfra") : t("import.savePerf")]),
+        el("button", { type: "button", class: "ghost", onclick: function () { ui.pending = null; render(); } }, [t("ally.cancel")])
       ])
     ]);
   }
@@ -1227,7 +1260,7 @@
       ui.pending.mapping[key] = e.target.value === "" ? -1 : Number(e.target.value);
       render();
     }});
-    const empty = el("option", { value: "" }, ["— não usar —"]);
+    const empty = el("option", { value: "" }, [t("import.skip")]);
     if (!(Number(mapping[key]) >= 0)) empty.selected = true;
     sel.append(empty);
     headers.forEach(function (h, i) {
@@ -1240,7 +1273,7 @@
 
   function previewTable(table, mapping, fields) {
     const rows = table.rows.slice(0, 5);
-    if (!rows.length) return el("p", { class: "mute" }, ["Sem linhas além do cabeçalho."]);
+    if (!rows.length) return el("p", { class: "mute" }, [t("import.noBody")]);
     return el("div", { class: "table-wrap" }, [
       el("table", {}, [
         el("thead", {}, [el("tr", {}, fields.map(function (f) { return el("th", { scope: "col" }, [f[1]]); }))]),
@@ -1259,24 +1292,24 @@
     const p = ui.pending;
     if (!p) return;
     const table = ensureMapping(p);
-    if (!(Number(p.mapping.name) >= 0 || Number(p.mapping.gameId) >= 0)) return fail("Indique a coluna do membro ou do ID.");
+    if (!(Number(p.mapping.name) >= 0 || Number(p.mapping.gameId) >= 0)) return fail(t("import.needCol"));
     const opts = { rows: table.rows, header: p.header, mapping: p.mapping, batchType: p.batchType, today: KozStore.todayIso() };
     const plan = p.kind === "infracoes" ? KozStore.planInfractions(db, opts) : KozStore.planPerformance(db, opts);
-    if (plan.fatal) return fail("O CSV passa de 5000 linhas. Divida o arquivo.");
+    if (plan.fatal) return fail(t("import.tooMany"));
     const useful = p.kind === "infracoes" ? plan.items.length : plan.items.filter(function (item) { return item.hasStat || !item.duplicate; }).length;
     if (!useful) {
-      return fail(plan.errors.length ? "Nada foi contabilizado. " + plan.errors.slice(0, 4).map(function (e) { return "Linha " + e.line + ": " + reasonLabel(e.reason); }).join(". ") : "Nada novo: essas linhas já estavam no conselho.");
+      return fail(plan.errors.length ? t("import.nothingErr", { detail: plan.errors.slice(0, 4).map(function (e) { return t("import.line", { line: e.line, reason: reasonLabel(e.reason) }); }).join(". ") }) : t("import.nothing"));
     }
     const record = p.kind === "infracoes"
       ? KozStore.commitInfractions(db, plan, { by: session.name, filename: p.filename })
       : KozStore.commitPerformance(db, plan, { by: session.name, filename: p.filename });
     ui.pending = null;
     const bits = [p.kind === "infracoes"
-      ? record.added + " infrações contabilizadas"
-      : (record.added ? record.added + " leituras guardadas" : "Fichas atualizadas")];
-    if (record.createdMemberIds.length) bits.push(record.createdMemberIds.length + " aliados novos");
-    if (plan.skippedDuplicates) bits.push(plan.skippedDuplicates + " linhas repetidas ignoradas");
-    if (plan.errors.length) bits.push(plan.errors.length + " linhas com erro");
+      ? t("import.addedInfra", { n: record.added })
+      : (record.added ? t("import.addedReads", { n: record.added }) : t("import.updated"))];
+    if (record.createdMemberIds.length) bits.push(t("import.newAllies", { n: record.createdMemberIds.length }));
+    if (plan.skippedDuplicates) bits.push(t("import.dup", { n: plan.skippedDuplicates }));
+    if (plan.errors.length) bits.push(t("import.badRows", { n: plan.errors.length }));
     ui.notice = { type: "ok", text: bits.join(". ") + "." };
     saveDb();
     render();
@@ -1284,37 +1317,37 @@
 
   function viewOficiais() {
     const form = el("form", { class: "card", onsubmit: onAddOfficer }, [
-      el("h2", {}, ["Novo oficial"]),
-      el("p", { class: "lead" }, ["Depois de criar o R4, baixe a cópia e envie a ele. A senha é a que você definir aqui."]),
+      el("h2", {}, [t("off.new")]),
+      el("p", { class: "lead" }, [t("off.newLead")]),
       el("div", { class: "fields" }, [
-        field("Nome", el("input", { name: "name", required: true, maxlength: "80" })),
-        field("Senha inicial", el("input", { name: "password", type: "password", required: true, minlength: "8", autocomplete: "new-password" })),
-        field("Cargo", el("select", { name: "role" }, [el("option", { value: "R4" }, ["R4"]), el("option", { value: "R5" }, ["R5"])]))
+        field(t("off.name"), el("input", { name: "name", required: true, maxlength: "80" })),
+        field(t("off.initial"), el("input", { name: "password", type: "password", required: true, minlength: "8", autocomplete: "new-password" })),
+        field(t("off.role"), el("select", { name: "role" }, [el("option", { value: "R4" }, ["R4"]), el("option", { value: "R5" }, ["R5"])]))
       ]),
-      el("button", { class: "primary", type: "submit" }, ["Adicionar oficial"])
+      el("button", { class: "primary", type: "submit" }, [t("off.add")])
     ]);
     return el("div", {}, [
-      el("h1", {}, ["Oficiais"]),
-      el("p", { class: "lead" }, ["R4 e R5 entram no conselho, lançam desempenho e contabilizam infrações. Só o R5 adiciona ou remove oficiais."]),
+      el("h1", {}, [t("off.title")]),
+      el("p", { class: "lead" }, [t("off.lead")]),
       el("div", { class: "table-wrap" }, [
         el("table", { class: "stack-table" }, [
-          el("thead", {}, [el("tr", {}, ["Nome", "Cargo", ""].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
+          el("thead", {}, [el("tr", {}, [t("off.name"), t("off.role"), ""].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
           el("tbody", {}, db.officers.slice().sort(function (a, b) { return a.role < b.role ? 1 : -1; }).map(function (o) {
             return el("tr", {}, [
-              td("Nome", o.name + (o.id === session.id ? " (você)" : "")),
-              td("Cargo", rankBadge(o.role)),
-              td("", el("button", { type: "button", class: "danger", onclick: function () { removeOfficer(o); } }, ["Remover"]))
+              td(t("off.name"), o.name + (o.id === session.id ? " " + t("nav.you") : "")),
+              td(t("off.role"), rankBadge(o.role)),
+              td("", el("button", { type: "button", class: "danger", onclick: function () { removeOfficer(o); } }, [t("off.remove")]))
             ]);
           }))
         ])
       ]),
       form,
       el("section", { class: "card", style: "margin-top:16px" }, [
-        el("h2", {}, ["Substituir este navegador"]),
-        el("p", { class: "lead" }, ["A cópia passa a ser o conselho daqui. Use isso quando a versão de outro oficial for a que deve valer."]),
+        el("h2", {}, [t("off.replaceTitle")]),
+        el("p", { class: "lead" }, [t("off.replaceLead")]),
         el("div", { class: "row" }, [
-          el("button", { type: "button", class: "danger", onclick: function () { pickFile("application/json,.json", function (f) { onCouncilFile(f, "replace"); }); } }, ["Substituir pela cópia"]),
-          el("button", { type: "button", class: "danger", onclick: wipeLocal }, ["Apagar conselho deste navegador"])
+          el("button", { type: "button", class: "danger", onclick: function () { pickFile("application/json,.json", function (f) { onCouncilFile(f, "replace"); }); } }, [t("off.replace")]),
+          el("button", { type: "button", class: "danger", onclick: wipeLocal }, [t("off.wipe")])
         ])
       ])
     ]);
@@ -1327,53 +1360,53 @@
     const password = String(fd.get("password") || "");
     const role = String(fd.get("role") || "");
     const problems = KozAuth.passwordProblems(password, password);
-    if (!name || problems.length) return fail(name ? KozAuth.passwordMessage(problems) : "Informe o nome do oficial.");
-    if (role !== "R4" && role !== "R5") return fail("O cargo é R4 ou R5.");
-    if (db.officers.some(function (o) { return KozStore.normName(o.name) === KozStore.normName(name); })) return fail("Já existe um oficial com esse nome.");
+    if (!name || problems.length) return fail(name ? pwText(problems) : t("pw.needName"));
+    if (role !== "R4" && role !== "R5") return fail(t("off.roleBad"));
+    if (db.officers.some(function (o) { return KozStore.normName(o.name) === KozStore.normName(name); })) return fail(t("off.dup"));
     const btn = e.target.querySelector("button");
     btn.disabled = true;
     const hashed = await hashPassword(password);
     db.officers.push({ id: KozStore.newId(), name: name, role: role, title: "", salt: hashed.salt, hash: hashed.hash, mustChangePassword: true, passAt: new Date().toISOString() });
     saveDb();
-    ui.notice = { type: "ok", text: name + " entrou como " + role + ". No primeiro acesso essa senha é trocada." };
+    ui.notice = { type: "ok", text: t("off.added", { name: name, role: role }) };
     render();
   }
 
   function removeOfficer(o) {
     const r5 = db.officers.filter(function (x) { return x.role === "R5"; }).length;
-    if (o.role === "R5" && r5 <= 1) return fail("O conselho precisa de pelo menos um R5.");
-    if (!confirm("Remover " + o.name + " do conselho?")) return;
+    if (o.role === "R5" && r5 <= 1) return fail(t("off.needR5"));
+    if (!confirm(t("off.removeConfirm", { name: o.name }))) return;
     db.officers = db.officers.filter(function (x) { return x.id !== o.id; });
     saveDb();
     if (o.id === session.id) {
       logout();
       return;
     }
-    ui.notice = { type: "ok", text: o.name + " não entra mais neste conselho." };
+    ui.notice = { type: "ok", text: t("off.removed", { name: o.name }) };
     render();
   }
 
   function wipeLocal() {
-    if (!confirm("Apagar o conselho deste navegador? Baixe uma cópia antes se os dados ainda importam.")) return;
+    if (!confirm(t("off.wipeConfirm"))) return;
     localStorage.removeItem(KEY);
     session = null;
     sessionStorage.removeItem(SESSION);
     db = KozStore.emptyDb();
     if (rosterSeed) KozAuth.applyRoster(db, rosterSeed, KozStore);
     saveDb();
-    ui.notice = { type: "ok", text: "Conselho deste navegador apagado. Os oficiais voltam ao primeiro acesso." };
+    ui.notice = { type: "ok", text: t("off.wiped") };
     render();
   }
 
   function viewConta() {
     return el("div", {}, [
-      el("h1", {}, ["Senha"]),
-      el("p", { class: "lead" }, ["A nova senha vale neste navegador. Para os outros oficiais receberem a senha nova, eles precisam juntar uma cópia baixada depois da troca."]),
+      el("h1", {}, [t("pw.title")]),
+      el("p", { class: "lead" }, [t("pw.lead")]),
       el("form", { class: "card", style: "max-width:460px", onsubmit: onPassword }, [
-        field("Senha atual", el("input", { type: "password", name: "current", autocomplete: "current-password", required: true })),
-        field("Nova senha", el("input", { type: "password", name: "next", autocomplete: "new-password", required: true, minlength: "8" })),
-        field("Confirmar nova senha", el("input", { type: "password", name: "confirm", autocomplete: "new-password", required: true, minlength: "8" })),
-        el("button", { class: "primary", type: "submit" }, ["Guardar senha"])
+        field(t("pw.currentLabel"), el("input", { type: "password", name: "current", autocomplete: "current-password", required: true })),
+        field(t("welcome.new"), el("input", { type: "password", name: "next", autocomplete: "new-password", required: true, minlength: "8" })),
+        field(t("welcome.confirm"), el("input", { type: "password", name: "confirm", autocomplete: "new-password", required: true, minlength: "8" })),
+        el("button", { class: "primary", type: "submit" }, [t("pw.save")])
       ])
     ]);
   }
@@ -1384,12 +1417,12 @@
     const me = db.officers.find(function (o) { return o.id === session.id; });
     const btn = e.target.querySelector("button");
     btn.disabled = true;
-    if (!(await KozAuth.passwordMatches(me, String(fd.get("current") || "")))) return fail("A senha atual não confere.");
+    if (!(await KozAuth.passwordMatches(me, String(fd.get("current") || "")))) return fail(t("pw.current"));
     const result = await KozAuth.setPassword(me, String(fd.get("next") || ""), String(fd.get("confirm") || ""));
-    if (!result.ok) return fail(KozAuth.passwordMessage(result.problems));
+    if (!result.ok) return fail(pwText(result.problems));
     saveDb();
     writeSession(me);
-    ui.notice = { type: "ok", text: "Senha atualizada." };
+    ui.notice = { type: "ok", text: t("pw.saved") };
     render();
   }
 
@@ -1403,6 +1436,8 @@
       }
       ui.route = hash;
     }
+    document.documentElement.lang = KozI18n.lang();
+    document.title = t("brand") + " · KOZ Chaos";
     const app = document.getElementById("app");
     const focusId = document.activeElement && document.activeElement.id;
     const caret = document.activeElement && document.activeElement.selectionStart;
@@ -1413,14 +1448,14 @@
       else if (session.mustChangePassword) node = viewWelcome();
       else if (route().name === "oficiais" && session.role !== "R5") {
         node = shell(el("div", {}, [
-          el("h1", {}, ["Só o R5 gere oficiais"]),
-          el("p", { class: "lead" }, ["A leitura dos aliados e a conta de infrações continuam abertas para o seu R4."]),
-          el("a", { href: "#/painel" }, ["Ir ao painel"])
+          el("h1", {}, [t("off.onlyR5")]),
+          el("p", { class: "lead" }, [t("off.r4open")]),
+          el("a", { href: "#/painel" }, [t("off.toDash")])
         ]));
       } else node = shell(view());
     } catch (err) {
       console.error(err);
-      node = el("p", { class: "err", role: "alert" }, ["Não foi possível abrir esta tela. Recarregue a página."]);
+      node = el("p", { class: "err", role: "alert" }, [t("screen.fail")]);
     }
     app.replaceChildren(node);
     if (focusId) {

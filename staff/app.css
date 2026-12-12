@@ -43,6 +43,9 @@ button { cursor: pointer; }
 .brand { flex: 1 1 180px; }
 .brand b { display: block; font: 700 clamp(20px, 2.4vw, 30px)/1.05 Cinzel, Georgia, serif; }
 .brand span, .banner a.quiet { color: #fff7ef; opacity: .9; font-size: 15px; }
+.brand .tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: 14px; }
+.tr svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; flex: none; }
+.tr a { color: #fff7ef; font-weight: 600; text-decoration: underline; text-decoration-color: #d4a63a; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; padding: 6px 0; }
 .who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .who span, .who a { color: #fff7ef; }
 .who a, .brand a.quiet { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }

@@ -164,6 +164,11 @@
     return new Intl.NumberFormat(loc, { maximumFractionDigits: digits }).format(num);
   }
 
+  function compactNum(n) {
+    const loc = KozI18n.lang() === "pt" ? "pt-BR" : KozI18n.lang() === "es" ? "es" : "en-US";
+    return new Intl.NumberFormat(loc, { notation: "compact", maximumFractionDigits: 1 }).format(n);
+  }
+
   function deltaNode(n) {
     if (n == null || !Number.isFinite(n)) return document.createTextNode("—");
     const cls = n > 0 ? "up" : n < 0 ? "down" : "";
@@ -499,12 +504,16 @@
   function bars(items) {
     if (!items.length) return el("p", { class: "mute" }, [t("empty.none")]);
     const max = items.reduce(function (m, item) { return Math.max(m, item.count); }, 1);
-    return el("ul", { class: "bars" }, items.map(function (item) {
-      const i = document.createElement("i");
-      i.style.width = Math.max(6, Math.round(item.count / max * 100)) + "%";
-      const label = item.href ? el("a", { href: item.href }, [item.label]) : el("span", {}, [item.label]);
-      return el("li", {}, [label, el("span", { class: "bar" }, [i]), el("b", {}, [String(item.count)])]);
-    }));
+    return el("div", {}, [
+      el("p", { class: "scale" }, [t("dash.scaleTo", { max: fmt(max) })]),
+      el("ul", { class: "bars" }, items.map(function (item) {
+        const i = document.createElement("i");
+        const width = item.count > 0 ? Math.max(4, Math.round(item.count / max * 100)) : 0;
+        i.style.width = width + "%";
+        const label = item.href ? el("a", { href: item.href, class: "name" }, [item.label]) : el("span", { class: "name" }, [item.label]);
+        return el("li", {}, [label, el("b", {}, [String(item.count)]), el("span", { class: "bar" }, [i])]);
+      }))
+    ]);
   }
 
   function memberById(id) {
@@ -543,6 +552,7 @@
         kpi(t("dash.infra30"), String(recent.total), t("dash.history", { n: all.total })),
         kpi(t("dash.stale"), String(stale.length), t("dash.staleHint"))
       ]),
+      performanceBoard(),
       el("div", { class: "split", style: "margin-top:16px" }, [
         el("section", { class: "card" }, [
           el("h2", {}, [t("dash.byType")]),
@@ -564,6 +574,103 @@
     ]);
   }
 
+  function performanceBoard() {
+    const keys = ["power", "kills", "contribution"];
+    const key = keys.indexOf(ui.stat) >= 0 ? ui.stat : "power";
+    const tabs = el("div", { class: "tabs", role: "tablist" }, keys.map(function (stat) {
+      return el("button", {
+        type: "button",
+        class: "ghost",
+        role: "tab",
+        "aria-pressed": key === stat ? "true" : "false",
+        onclick: function () { ui.stat = stat; render(); }
+      }, [statLabel(stat)]);
+    }));
+    const rows = db.members.map(function (m) {
+      const stat = KozStore.currentStat(m, key);
+      if (!stat) return null;
+      return { member: m, stat: stat, series: KozStore.statSeries(m, key) };
+    }).filter(Boolean).sort(function (a, b) {
+      return b.stat.value - a.stat.value || a.member.name.localeCompare(b.member.name);
+    });
+    const shown = rows.slice(0, 8);
+    const peak = shown.reduce(function (m, row) { return Math.max(m, row.stat.value); }, 0);
+    const anySpark = shown.some(function (row) { return row.series.length >= 2; });
+    const avg = KozStore.allianceAverage(db, key);
+    return el("section", { class: "card", style: "margin-top:16px" }, [
+      el("h2", {}, [t("dash.compare")]),
+      el("p", { class: "lead" }, [t("dash.compareLead")]),
+      tabs,
+      rows.length ? el("p", { class: "mute" }, [t("dash.showing", { n: shown.length, of: rows.length })]) : null,
+      avg != null ? el("p", { class: "mute" }, [t("ally.avg", { n: fmt(avg) })]) : null,
+      rows.length ? compareList(shown, peak, anySpark) : el("p", { class: "mute" }, [t("dash.noReadings")])
+    ]);
+  }
+
+  function compareList(rows, peak, anySpark) {
+    const scale = el("div", { class: "scale-row" }, [
+      anySpark ? el("span", { class: "spark-gap", "aria-hidden": "true" }) : null,
+      el("span", { class: "scale" }, [
+        el("span", {}, ["0"]),
+        el("span", {}, [compactNum(peak / 2)]),
+        el("span", {}, [compactNum(peak)])
+      ])
+    ]);
+    const list = el("ul", { class: "compare" }, rows.map(function (row, index) {
+      const mine = session && KozStore.normName(session.name) === KozStore.normName(row.member.name);
+      const cls = [index === 0 ? "lead" : "", mine ? "mine" : "", row.member.status === "inativo" ? "inativo" : ""].filter(Boolean).join(" ");
+      const width = peak > 0 && row.stat.value > 0 ? Math.max(4, Math.round(row.stat.value / peak * 100)) : 0;
+      const i = document.createElement("i");
+      i.style.width = width + "%";
+      return el("li", { class: cls }, [
+        el("a", { href: "#/aliado/" + row.member.id }, [row.member.name]),
+        el("b", { class: "value" }, [
+          el("span", {}, [fmt(row.stat.value)]),
+          row.stat.delta != null ? deltaNode(row.stat.delta) : null
+        ]),
+        el("div", { class: "lane" }, [
+          anySpark ? (sparkSvg(row.series) || el("span", { class: "spark", "aria-hidden": "true" })) : null,
+          el("span", { class: "track", title: row.member.name + ": " + fmt(row.stat.value) }, [i])
+        ])
+      ]);
+    }));
+    return el("div", { class: anySpark ? "compare-wrap" : "compare-wrap nospark" }, [scale, list]);
+  }
+
+  function sparkSvg(points) {
+    if (!points || points.length < 2) return null;
+    const ns = "http://www.w3.org/2000/svg";
+    const w = 72, h = 28, pad = 3;
+    const vals = points.map(function (p) { return p.value; });
+    const min = Math.min.apply(null, vals);
+    const max = Math.max.apply(null, vals);
+    const span = max - min || 1;
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    svg.setAttribute("class", "spark");
+    svg.setAttribute("aria-hidden", "true");
+    const coords = points.map(function (p, i) {
+      const x = pad + (i / (points.length - 1)) * (w - pad * 2);
+      const y = pad + (1 - (p.value - min) / span) * (h - pad * 2);
+      return [x, y];
+    });
+    const poly = document.createElementNS(ns, "polyline");
+    poly.setAttribute("fill", "none");
+    poly.setAttribute("stroke", "currentColor");
+    poly.setAttribute("stroke-width", "2");
+    poly.setAttribute("stroke-linejoin", "round");
+    poly.setAttribute("stroke-linecap", "round");
+    poly.setAttribute("points", coords.map(function (pair) { return pair[0].toFixed(1) + "," + pair[1].toFixed(1); }).join(" "));
+    svg.appendChild(poly);
+    const last = coords[coords.length - 1];
+    const dot = document.createElementNS(ns, "circle");
+    dot.setAttribute("cx", last[0].toFixed(1));
+    dot.setAttribute("cy", last[1].toFixed(1));
+    dot.setAttribute("r", "2.5");
+    svg.appendChild(dot);
+    return svg;
+  }
+
   function weeklyBoard() {
     const rows = KozAuth.WEEKLY || [];
     return el("section", { class: "card weekly", id: "ranking-semanal" }, [
@@ -571,20 +678,75 @@
       el("p", { class: "lead" }, [t("dash.weeklyLead")]),
       el("div", { class: "table-wrap" }, [
         el("table", { class: "stack-table" }, [
-          el("thead", {}, [el("tr", {}, [t("dash.rank"), t("allies.name"), t("dash.nobility"), t("dash.points")].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
+          el("thead", {}, [el("tr", {}, [
+            colHead(t("dash.rank"), "rank"),
+            colHead(t("allies.name"), "primary"),
+            colHead(t("dash.nobility")),
+            colHead(t("dash.points"), "num")
+          ])]),
           el("tbody", {}, rows.map(function (row) {
             const member = memberByName(row.name);
             const mine = session && KozStore.normName(session.name) === KozStore.normName(row.name);
             return el("tr", { class: mine ? "mine" : "" }, [
-              td(t("dash.rank"), String(row.rank)),
-              td(t("allies.name"), member ? el("a", { href: "#/aliado/" + member.id }, [row.name]) : row.name),
-              td(t("dash.nobility"), row.nobility ? KozI18n.titleName(row.nobility) : ""),
-              td(t("dash.points"), fmt(row.points))
+              td(t("dash.rank"), el("span", { class: row.rank <= 3 ? "rank-mark podium" : "rank-mark" }, [String(row.rank)]), "rank"),
+              td(t("allies.name"), member ? el("a", { href: "#/aliado/" + member.id }, [row.name]) : row.name, "primary"),
+              td(t("dash.nobility"), row.nobility ? KozI18n.titleName(row.nobility) : "—", "wide"),
+              td(t("dash.points"), fmt(row.points), "num")
             ]);
           }))
         ])
-      ])
+      ]),
+      weeklyTopChart(rows)
     ]);
+  }
+
+  function weeklyTopChart(rows) {
+    const top = (rows || []).filter(function (row) { return row.rank >= 1 && row.rank <= 20; })
+      .sort(function (a, b) { return a.rank - b.rank; });
+    const peak = top.reduce(function (max, row) { return Math.max(max, row.points); }, 0);
+    const scale = el("div", { class: "scale" }, [
+      el("span", {}, ["0"]),
+      el("span", {}, [compactNum(peak / 2)]),
+      el("span", {}, [compactNum(peak)])
+    ]);
+    const list = el("ol", { class: "compare weekly-top" }, top.map(function (row) {
+      const member = memberByName(row.name);
+      const mine = session && KozStore.normName(session.name) === KozStore.normName(row.name);
+      const place = row.rank <= 3 ? "place-" + row.rank : "";
+      const cls = [place, mine ? "mine" : ""].filter(Boolean).join(" ");
+      const width = peak > 0 ? Math.max(4, Math.round(row.points / peak * 100)) : 0;
+      const bar = document.createElement("i");
+      growBar(bar, width + "%");
+      const who = member ? el("a", { href: "#/aliado/" + member.id }, [row.name]) : el("span", { class: "who" }, [row.name]);
+      return el("li", { class: cls }, [
+        el("span", { class: "place" }, [String(row.rank)]),
+        who,
+        el("b", { class: "value" }, [fmt(row.points)]),
+        el("div", { class: "lane" }, [
+          el("span", { class: "track", title: row.name + ": " + fmt(row.points) }, [bar])
+        ])
+      ]);
+    }));
+    return el("div", { class: "weekly-chart" }, [
+      el("h3", {}, [t("dash.top20")]),
+      el("p", { class: "lead" }, [t("dash.top20Lead")]),
+      top.length ? scale : null,
+      top.length ? list : el("p", { class: "mute" }, [t("dash.noReadings")])
+    ]);
+  }
+
+  function growBar(bar, width) {
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      bar.style.width = width;
+      return;
+    }
+    bar.style.width = "0%";
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        bar.style.width = width;
+      });
+    });
   }
 
   function kpi(label, value, hint) {
@@ -594,15 +756,22 @@
   function miniReadings(rows) {
     return el("div", { class: "table-wrap" }, [
       el("table", { class: "stack-table" }, [
-        el("thead", {}, [el("tr", {}, [t("when"), t("ally"), t("stat.power"), t("stat.kills"), t("stat.contribution"), t("officer")].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
+        el("thead", {}, [el("tr", {}, [
+          colHead(t("ally"), "primary"),
+          colHead(t("when")),
+          colHead(t("stat.power"), "num"),
+          colHead(t("stat.kills"), "num"),
+          colHead(t("stat.contribution"), "num"),
+          colHead(t("officer"))
+        ])]),
         el("tbody", {}, rows.map(function (row) {
           const s = row.snap;
           return el("tr", {}, [
-            td("Quando", fmtDate(s.date)),
-            td(t("ally"), el("a", { href: "#/aliado/" + row.member.id }, [row.member.name])),
-            td(t("stat.power"), fmt(s.power)),
-            td(t("stat.kills"), fmt(s.kills)),
-            td(t("stat.contribution"), fmt(s.contribution)),
+            td(t("ally"), el("a", { href: "#/aliado/" + row.member.id }, [row.member.name]), "primary"),
+            td(t("when"), fmtDate(s.date)),
+            td(t("stat.power"), fmt(s.power), "num"),
+            td(t("stat.kills"), fmt(s.kills), "num"),
+            td(t("stat.contribution"), fmt(s.contribution), "num"),
             td(t("officer"), s.by || "—")
           ]);
         }))
@@ -610,22 +779,34 @@
     ]);
   }
 
-  function td(label, kid) {
-    return el("td", { "data-l": label }, [kid]);
+  function colHead(label, kind) {
+    return el("th", { scope: "col", class: kind || "" }, [label]);
+  }
+
+  function td(label, kid, kind) {
+    const attrs = { "data-l": label || "" };
+    if (kind) attrs.class = kind;
+    return el("td", attrs, [kid]);
   }
 
   function importList(records) {
     if (!records.length) return el("p", { class: "mute" }, [t("empty.imports")]);
     return el("div", { class: "table-wrap" }, [
       el("table", { class: "stack-table" }, [
-        el("thead", {}, [el("tr", {}, [t("when"), t("file"), t("kind"), t("added"), ""].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
+        el("thead", {}, [el("tr", {}, [
+          colHead(t("file"), "primary"),
+          colHead(t("when")),
+          colHead(t("kind")),
+          colHead(t("added"), "num"),
+          colHead("", "actions")
+        ])]),
         el("tbody", {}, records.map(function (rec) {
           return el("tr", {}, [
-            td("Quando", fmtDate(String(rec.at || "").slice(0, 10))),
-            td("Arquivo", rec.filename || "—"),
+            td(t("file"), rec.filename || "—", "primary"),
+            td(t("when"), fmtDate(String(rec.at || "").slice(0, 10))),
             td(t("kind"), rec.kind === "infracoes" ? t("kind.infra") : t("kind.perf")),
-            td(t("added"), String(rec.added || 0)),
-            td("", el("button", { type: "button", class: "ghost", onclick: function () { undo(rec.id); } }, [t("undo")]))
+            td(t("added"), String(rec.added || 0), "num"),
+            td("", el("button", { type: "button", class: "ghost", onclick: function () { undo(rec.id); } }, [t("undo")]), "actions")
           ]);
         }))
       ])
@@ -663,6 +844,27 @@
     rank.append(none);
     const only = el("input", { type: "checkbox", id: "only-inf", onchange: function (e) { ui.onlyInfractions = e.target.checked; render(); } });
     only.checked = ui.onlyInfractions;
+    const sortKeys = ["name", "rank", "power", "kills", "contribution", "infractions"];
+    const sortLabels = {
+      name: t("allies.name"),
+      rank: t("col.rank"),
+      power: t("stat.power"),
+      kills: t("stat.kills"),
+      contribution: t("stat.contribution"),
+      infractions: t("nav.infractions")
+    };
+    const sort = el("select", { id: "member-sort", "aria-label": t("list.sort"), onchange: function (e) {
+      const key = e.target.value;
+      if (ui.memberSort !== key) {
+        ui.memberSort = key;
+        ui.memberDir = key === "name" ? 1 : -1;
+        render();
+      }
+    } }, sortKeys.map(function (key) {
+      const o = el("option", { value: key }, [sortLabels[key]]);
+      if (ui.memberSort === key) o.selected = true;
+      return o;
+    }));
     return el("div", {}, [
       el("h1", {}, [t("allies.title")]),
       el("p", { class: "lead" }, [t("allies.lead")]),
@@ -670,6 +872,10 @@
       el("div", { class: "filters" }, [
         el("input", { id: "member-q", type: "search", placeholder: t("allies.search"), value: ui.memberQ, "aria-label": t("allies.searchLabel"), oninput: function (e) { ui.memberQ = e.target.value; render(); } }),
         rank,
+        el("div", { class: "sort-tools" }, [
+          sort,
+          el("button", { type: "button", class: "ghost", "aria-label": t("list.flip"), onclick: function () { ui.memberDir *= -1; render(); } }, [ui.memberDir < 0 ? "↓" : "↑"])
+        ]),
         el("label", { class: "row" }, [only, t("allies.withInfra")]),
         el("a", { class: "primary", href: "#/aliado/novo", style: "display:inline-flex;align-items:center;text-decoration:none;color:#fff7ef;padding:0 14px;border-radius:8px;min-height:44px" }, [t("allies.new")])
       ]),
@@ -704,36 +910,36 @@
     render();
   }
 
-  function sortTh(label, key) {
+  function sortTh(label, key, kind) {
     const mark = ui.memberSort === key ? (ui.memberDir < 0 ? " ↓" : " ↑") : "";
-    return el("th", { scope: "col" }, [el("button", { type: "button", class: "sort", onclick: function () { toggleSort(key); } }, [label + mark])]);
+    return el("th", { scope: "col", class: kind || "" }, [el("button", { type: "button", class: "sort", onclick: function () { toggleSort(key); } }, [label + mark])]);
   }
 
   function memberTable(list) {
     return el("div", { class: "table-wrap" }, [
       el("table", { class: "stack-table" }, [
         el("thead", {}, [el("tr", {}, [
-          sortTh(t("allies.name"), "name"),
-          el("th", { scope: "col" }, ["ID"]),
+          sortTh(t("allies.name"), "name", "primary"),
+          colHead(t("col.id")),
           sortTh(t("col.rank"), "rank"),
-          sortTh(t("stat.power"), "power"),
-          sortTh(t("stat.kills"), "kills"),
-          sortTh(t("stat.contribution"), "contribution"),
-          sortTh(t("nav.infractions"), "infractions"),
-          el("th", { scope: "col" }, [t("allies.status")])
+          sortTh(t("stat.power"), "power", "num"),
+          sortTh(t("stat.kills"), "kills", "num"),
+          sortTh(t("stat.contribution"), "contribution", "num"),
+          sortTh(t("nav.infractions"), "infractions", "num"),
+          colHead(t("allies.status"))
         ])]),
         el("tbody", {}, list.map(function (m) {
           const power = KozStore.currentStat(m, "power");
           const kills = KozStore.currentStat(m, "kills");
           const contrib = KozStore.currentStat(m, "contribution");
           return el("tr", { class: m.status === "inativo" ? "inativo" : "" }, [
-            td(t("allies.name"), el("a", { href: "#/aliado/" + m.id }, [m.name])),
-            td("ID", m.gameId || "—"),
+            td(t("allies.name"), el("a", { href: "#/aliado/" + m.id }, [m.name]), "primary"),
+            td(t("col.id"), m.gameId || "—"),
             td(t("col.rank"), rankBadge(m.rank)),
-            td(t("stat.power"), power ? el("span", {}, [fmt(power.value), " ", deltaNode(power.delta)]) : "—"),
-            td(t("stat.kills"), kills ? fmt(kills.value) : "—"),
-            td(t("stat.contribution"), contrib ? fmt(contrib.value) : "—"),
-            td(t("nav.infractions"), String(KozStore.countFor(db, m.id))),
+            td(t("stat.power"), power ? el("span", {}, [fmt(power.value), " ", deltaNode(power.delta)]) : "—", "num"),
+            td(t("stat.kills"), kills ? fmt(kills.value) : "—", "num"),
+            td(t("stat.contribution"), contrib ? fmt(contrib.value) : "—", "num"),
+            td(t("nav.infractions"), String(KozStore.countFor(db, m.id)), "num"),
             td(t("allies.status"), statusBadge(m.status))
           ]);
         }))
@@ -928,17 +1134,19 @@
     }));
     const series = KozStore.statSeries(member, ui.stat);
     const place = KozStore.placeFor(db, member, ui.stat);
+    const last = series.length ? series[series.length - 1] : null;
     return el("section", { class: "card" }, [
       el("h2", {}, [t("ally.series", { stat: statLabel(ui.stat) })]),
       tabs,
       series.length ? chartSvg(series, t("ally.chart", { stat: statLabel(ui.stat), name: member.name })) : el("p", { class: "mute" }, [t("ally.noSeries")]),
+      last ? el("p", { class: "mute" }, [t("ally.latest", { name: member.name, value: fmt(last.value), date: fmtDate(last.date) })]) : null,
       place ? el("p", { class: "mute" }, [t("ally.place", { name: member.name, place: place.place, stat: statLabel(ui.stat), of: place.of })]) : null
     ]);
   }
 
   function chartSvg(points, label) {
     const ns = "http://www.w3.org/2000/svg";
-    const w = 640, h = 220, pad = { l: 72, r: 16, t: 18, b: 28 };
+    const w = 640, h = 180, pad = 4;
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", "0 0 " + w + " " + h);
     svg.setAttribute("class", "chart");
@@ -947,40 +1155,58 @@
     const vals = points.map(function (p) { return p.value; });
     const rawMin = Math.min.apply(null, vals);
     const rawMax = Math.max.apply(null, vals);
+    const flat = rawMin === rawMax;
     let min = rawMin, max = rawMax;
-    if (min === max) { min -= 1; max += 1; }
+    if (flat) { min -= 1; max += 1; }
     const span = max - min || 1;
-    const innerW = w - pad.l - pad.r;
-    const innerH = h - pad.t - pad.b;
-    const x = function (i) { return pad.l + (points.length === 1 ? innerW / 2 : (i / (points.length - 1)) * innerW); };
-    const y = function (v) { return pad.t + (1 - (v - min) / span) * innerH; };
+    const innerW = w - pad * 2;
+    const innerH = h - pad * 2;
+    const x = function (i) { return pad + (points.length === 1 ? innerW / 2 : (i / (points.length - 1)) * innerW); };
+    const y = function (v) { return pad + (1 - (v - min) / span) * innerH; };
+    const grid = flat ? [(rawMin + rawMax) / 2] : [max, (min + max) / 2, min];
+    grid.forEach(function (v) {
+      const line = document.createElementNS(ns, "line");
+      const yy = y(v).toFixed(1);
+      line.setAttribute("x1", String(pad));
+      line.setAttribute("x2", String(w - pad));
+      line.setAttribute("y1", yy);
+      line.setAttribute("y2", yy);
+      line.setAttribute("stroke", "currentColor");
+      line.setAttribute("stroke-opacity", "0.28");
+      line.setAttribute("stroke-dasharray", "4 4");
+      svg.appendChild(line);
+    });
     const path = document.createElementNS(ns, "path");
     path.setAttribute("d", points.map(function (p, i) { return (i ? "L" : "M") + x(i).toFixed(1) + "," + y(p.value).toFixed(1); }).join(" "));
     path.setAttribute("fill", "none");
     path.setAttribute("stroke", "currentColor");
     path.setAttribute("stroke-width", "2.5");
+    path.setAttribute("stroke-linejoin", "round");
+    path.setAttribute("stroke-linecap", "round");
     svg.appendChild(path);
-    const loc = KozI18n.lang() === "pt" ? "pt-BR" : KozI18n.lang() === "es" ? "es" : "en-US";
-    const compact = new Intl.NumberFormat(loc, { notation: "compact", maximumFractionDigits: 1 });
     points.forEach(function (p, i) {
       const c = document.createElementNS(ns, "circle");
+      const last = i === points.length - 1;
       c.setAttribute("cx", x(i).toFixed(1));
       c.setAttribute("cy", y(p.value).toFixed(1));
-      c.setAttribute("r", "4");
-      c.setAttribute("fill", "#d4a63a");
+      c.setAttribute("r", last ? "5" : "3.5");
+      if (last) c.setAttribute("class", "last");
       const title = document.createElementNS(ns, "title");
       title.textContent = fmtDate(p.date) + ": " + fmt(p.value);
       c.appendChild(title);
       svg.appendChild(c);
     });
-    [[rawMax, pad.t + 10], [rawMin, h - 8]].forEach(function (pair) {
-      const t = document.createElementNS(ns, "text");
-      t.setAttribute("x", "4");
-      t.setAttribute("y", String(pair[1]));
-      t.textContent = compact.format(pair[0]);
-      svg.appendChild(t);
-    });
-    return svg;
+    const scaleVals = flat ? [rawMax] : [rawMax, (rawMin + rawMax) / 2, rawMin];
+    return el("div", { class: "chart-plot" }, [
+      el("div", { class: flat ? "chart-scale flat" : "chart-scale", "aria-hidden": "true" }, scaleVals.map(function (v) {
+        return el("span", {}, [compactNum(v)]);
+      })),
+      svg,
+      el("div", { class: "scale" }, [
+        el("span", {}, [fmtDate(points[0].date)]),
+        points.length > 1 ? el("span", {}, [fmtDate(points[points.length - 1].date)]) : null
+      ])
+    ]);
   }
 
   function historyTable(member) {
@@ -998,17 +1224,26 @@
     });
     return el("div", { class: "table-wrap" }, [
       el("table", { class: "stack-table" }, [
-        el("thead", {}, [el("tr", {}, [t("col.date"), t("stat.power"), t("read.delta"), t("stat.kills"), t("stat.contribution"), t("stat.castle"), t("officer"), ""].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
+        el("thead", {}, [el("tr", {}, [
+          colHead(t("col.date"), "primary"),
+          colHead(t("stat.power"), "num"),
+          colHead(t("read.delta"), "num"),
+          colHead(t("stat.kills"), "num"),
+          colHead(t("stat.contribution"), "num"),
+          colHead(t("stat.castle"), "num"),
+          colHead(t("officer")),
+          colHead("", "actions")
+        ])]),
         el("tbody", {}, snaps.slice().reverse().map(function (s) {
           return el("tr", {}, [
-            td(t("col.date"), fmtDate(s.date)),
-            td(t("stat.power"), fmt(s.power)),
-            td("Δ " + t("stat.power"), deltaNode(deltas.power.get(s.id))),
-            td(t("stat.kills"), fmt(s.kills)),
-            td(t("stat.contribution"), fmt(s.contribution)),
-            td(t("stat.castle"), fmt(s.castle)),
+            td(t("col.date"), fmtDate(s.date), "primary"),
+            td(t("stat.power"), fmt(s.power), "num"),
+            td(t("read.delta") + " " + t("stat.power"), deltaNode(deltas.power.get(s.id)), "num"),
+            td(t("stat.kills"), fmt(s.kills), "num"),
+            td(t("stat.contribution"), fmt(s.contribution), "num"),
+            td(t("stat.castle"), fmt(s.castle), "num"),
             td(t("officer"), s.by || "—"),
-            td("", el("button", { type: "button", class: "ghost", onclick: function () { deleteSnap(member, s.id); } }, [t("action.delete")]))
+            td("", el("button", { type: "button", class: "ghost", onclick: function () { deleteSnap(member, s.id); } }, [t("action.delete")]), "actions")
           ]);
         }))
       ])
@@ -1086,7 +1321,7 @@
       return type + " " + byType[type];
     }).join(" · ");
     return el("div", { class: "stack" }, [
-      el("p", {}, [rows.length + " no total. " + summary]),
+      el("p", {}, [t("infra.total", { n: rows.length }) + (summary ? " · " + summary : "")]),
       infractionTable(rows)
     ]);
   }
@@ -1094,17 +1329,24 @@
   function infractionTable(rows) {
     return el("div", { class: "table-wrap" }, [
       el("table", { class: "stack-table" }, [
-        el("thead", {}, [el("tr", {}, [t("col.date"), t("ally"), t("col.type"), t("col.detail"), t("col.evidence"), ""].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
+        el("thead", {}, [el("tr", {}, [
+          colHead(t("ally"), "primary"),
+          colHead(t("col.date")),
+          colHead(t("col.type")),
+          colHead(t("col.detail")),
+          colHead(t("col.evidence")),
+          colHead("", "actions")
+        ])]),
         el("tbody", {}, rows.map(function (inf) {
           const m = memberById(inf.memberId);
           const evidence = inf.evidence || inf.sourceFile || "—";
           return el("tr", {}, [
+            td(t("ally"), m ? el("a", { href: "#/aliado/" + m.id }, [m.name]) : "—", "primary"),
             td(t("col.date"), fmtDate(inf.date)),
-            td(t("ally"), m ? el("a", { href: "#/aliado/" + m.id }, [m.name]) : "—"),
             td(t("col.type"), inf.type || "—"),
-            td(t("col.detail"), el("span", { class: "clip" }, [inf.detail || "—"])),
-            td(t("col.evidence"), el("span", { class: "clip", title: evidence }, [evidence])),
-            td("", el("button", { type: "button", class: "ghost", onclick: function () { deleteInfraction(inf.id); } }, [t("action.delete")]))
+            td(t("col.detail"), el("span", { class: "clip" }, [inf.detail || "—"]), "wide"),
+            td(t("col.evidence"), el("span", { class: "clip", title: evidence }, [evidence]), "wide"),
+            td("", el("button", { type: "button", class: "ghost", onclick: function () { deleteInfraction(inf.id); } }, [t("action.delete")]), "actions")
           ]);
         }))
       ])
@@ -1340,13 +1582,13 @@
     const rows = table.rows.slice(0, 5);
     if (!rows.length) return el("p", { class: "mute" }, [t("import.noBody")]);
     return el("div", { class: "table-wrap" }, [
-      el("table", {}, [
-        el("thead", {}, [el("tr", {}, fields.map(function (f) { return el("th", { scope: "col" }, [f[1]]); }))]),
+      el("table", { class: "stack-table" }, [
+        el("thead", {}, [el("tr", {}, fields.map(function (f, index) { return colHead(f[1], index === 0 ? "primary" : ""); }))]),
         el("tbody", {}, rows.map(function (row) {
-          return el("tr", {}, fields.map(function (f) {
+          return el("tr", {}, fields.map(function (f, index) {
             const i = Number(mapping[f[0]]);
             const text = i >= 0 ? String(row[i] == null ? "" : row[i]).trim() : "";
-            return el("td", {}, [text || "—"]);
+            return td(f[1], text || "—", index === 0 ? "primary" : "wide");
           }));
         }))
       ])
@@ -1396,12 +1638,16 @@
       el("p", { class: "lead" }, [t("off.lead")]),
       el("div", { class: "table-wrap" }, [
         el("table", { class: "stack-table" }, [
-          el("thead", {}, [el("tr", {}, [t("off.name"), t("off.role"), ""].map(function (h) { return el("th", { scope: "col" }, [h]); }))]),
+          el("thead", {}, [el("tr", {}, [
+            colHead(t("off.name"), "primary"),
+            colHead(t("off.role")),
+            colHead("", "actions")
+          ])]),
           el("tbody", {}, db.officers.slice().sort(function (a, b) { return a.role < b.role ? 1 : -1; }).map(function (o) {
             return el("tr", {}, [
-              td(t("off.name"), el("span", { class: "name-office" }, [o.name + (o.id === session.id ? " " + t("nav.you") : "")].concat(honorBadges(o), honorBadges(memberByName(o.name))))),
+              td(t("off.name"), el("span", { class: "name-office" }, [o.name + (o.id === session.id ? " " + t("nav.you") : "")].concat(honorBadges(o), honorBadges(memberByName(o.name)))), "primary"),
               td(t("off.role"), rankBadge(o.role)),
-              td("", el("button", { type: "button", class: "danger", onclick: function () { removeOfficer(o); } }, [t("off.remove")]))
+              td("", el("button", { type: "button", class: "danger", onclick: function () { removeOfficer(o); } }, [t("off.remove")]), "actions")
             ]);
           }))
         ])

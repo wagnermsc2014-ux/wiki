@@ -64,6 +64,17 @@ EXPECTED.forEach(function (row) {
 });
 assert(auth.namedText("Ainda Não Nomeado") === "" && auth.namedText("Ainda Não Investido") === "" && auth.namedText("A Glória Aguarda") === "" && auth.namedText("Ainda Sem Provas") === "", "placeholders are not highlighted titles");
 assert(auth.namedText("Rei") === "Rei" && auth.namedText("Mão de Ouro") === "Mão de Ouro" && auth.namedText("Comandante Militar") === "Comandante Militar", "named offices stay visible");
+assert(auth.WEEKLY.length === 80, "weekly ranking lists only the printed places");
+assert(auth.WEEKLY[0].rank === 1 && auth.WEEKLY[0].name === "ChicagoJit" && auth.WEEKLY[0].points === 137176557 && auth.WEEKLY[0].nobility === "Duque", "ChicagoJit leads the weekly ranking");
+assert(auth.WEEKLY[1].name === "ThreeTrees" && auth.WEEKLY[1].rank === 2 && auth.WEEKLY[1].nobility === "Grão-Duque", "ThreeTrees is second");
+assert(auth.WEEKLY[2].name === "ilorla" && auth.WEEKLY[2].rank === 3 && auth.WEEKLY[2].nobility === "Conde", "ilorla is third");
+assert(!auth.WEEKLY.some(function (row) { return row.rank >= 25 && row.rank <= 39; }), "ranks 25 to 39 are absent");
+auth.WEEKLY.forEach(function (row) {
+  assert(auth.ROSTER.some(function (member) { return member.name === row.name; }), "weekly name is a member: " + row.name);
+});
+const painel = fs.readFileSync(path.join(staff, "app.js"), "utf8");
+const painelFn = painel.slice(painel.indexOf("function viewPainel"));
+assert(painelFn.indexOf("weeklyBoard()") >= 0 && painelFn.indexOf("weeklyBoard()") < painelFn.indexOf('t("dash.title")'), "weekly ranking is the first dashboard block");
 const chicago = auth.ROSTER.find(function (r) { return r.name === "ChicagoJit"; });
 assert(chicago && chicago.posto === "Duque Condado de Ondas Azuis" && chicago.cargo === "Comandante Militar" && chicago.honra === "Mão de Ouro" && chicago.powerTitle === "Ainda Sem Provas", "ChicagoJit profile");
 const cole = auth.ROSTER.find(function (r) { return r.name === "ColeP"; });

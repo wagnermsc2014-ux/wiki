@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The logged-in dashboard opens with the weekly VS ranking. Only listed places are shown.
 - The full alliance list is in the council. R5 is King and the banner offices stay highlighted after login, together with a named court rank, position, or honor. R3, R2, and R1 are members and cannot sign in.
 - Login nickname is a typed field. The page no longer offers the officer list, and a wrong nickname gets the same answer as a wrong password.
 - Council for R4 and R5: ally performance, infraction CSV, and a roster login. The first visit asks each officer to replace the initial password.

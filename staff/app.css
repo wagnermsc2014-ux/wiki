@@ -125,6 +125,9 @@ textarea { min-height: 110px; resize: vertical; }
   font-size: 13px;
   font-weight: 700;
 }
+.weekly { border: 2px solid #d4a63a; box-shadow: 0 0 0 4px color-mix(in srgb, #d4a63a 28%, transparent); margin-bottom: 18px; }
+.weekly h2 { color: light-dark(#7a5a10, #f0d48a); }
+.weekly tr.mine { background: color-mix(in srgb, #d4a63a 22%, transparent); }
 .badge.office { background: #d4a63a; color: #2a1604; }
 .who-name { font-weight: 700; }
 .name-office { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }

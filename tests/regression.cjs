@@ -28,6 +28,11 @@ const sandbox = {
   atob: atob
 };
 sandbox.self = sandbox;
+const mem = {};
+sandbox.localStorage = {
+  getItem: function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
+  setItem: function (k, v) { mem[k] = String(v); }
+};
 const csv = load("csv.js", sandbox);
 sandbox.KozCsv = csv;
 const store = load("store.js", sandbox);
@@ -83,6 +88,37 @@ assert(!JSON.stringify(seed).includes(auth.DEFAULT_PASSWORD), "seed stores hashe
   const loginSource = fs.readFileSync(path.join(staff, "app.js"), "utf8");
   assert(!loginSource.includes("officer-names") && !loginSource.includes('list: "officer-names"'), "login nickname is typed, not picked from a list");
   assert(loginSource.includes('autocomplete: "off"'), "login fields do not ask the browser for a saved identity");
+  const i18n = load("i18n.js", sandbox);
+  assert(i18n.lang() === "en", "default language is English");
+  const labels = ["nav.dashboard", "nav.allies", "nav.infractions", "nav.officers", "nav.password"];
+  const seen = {};
+  ["en", "es", "pt"].forEach(function (code) {
+    i18n.setLang(code);
+    labels.forEach(function (key) {
+      const value = i18n.t(key);
+      assert(value && value !== key, code + " has " + key);
+      seen[key] = seen[key] || {};
+      seen[key][code] = value;
+    });
+  });
+  ["nav.dashboard", "nav.infractions", "nav.officers", "nav.password"].forEach(function (key) {
+    assert(seen[key].en !== seen[key].es && seen[key].en !== seen[key].pt && seen[key].es !== seen[key].pt, key + " changes with the language");
+  });
+  assert(seen["nav.allies"].en !== seen["nav.allies"].pt, "nav.allies changes from English");
+  i18n.setLang("pt");
+  assert(i18n.choices().indexOf("en") >= 0, "English stays available from Português");
+  i18n.setLang("en");
+  assert(i18n.choices().indexOf("es") >= 0 && i18n.choices().indexOf("pt") >= 0 && i18n.choices().indexOf("en") < 0, "English offers Español and Português");
+  const used = {};
+  const keyRe = /\bt\("([a-z0-9.]+)"(?=\s*[,)])/g;
+  let found;
+  while ((found = keyRe.exec(loginSource))) used[found[1]] = true;
+  Object.keys(used).forEach(function (key) {
+    ["en", "es", "pt"].forEach(function (code) {
+      assert(i18n.STR[code][key], code + " missing " + key);
+    });
+  });
+  i18n.setLang("en");
   const ilorla = store.findMember(db, { name: "ilorla" });
   const power = store.currentStat(ilorla, "power");
   const castle = store.currentStat(ilorla, "castle");

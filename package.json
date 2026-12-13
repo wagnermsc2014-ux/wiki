@@ -1,0 +1,17 @@
+{
+  "name": "koz-wiki-council",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:ui": "esbuild staff/ui-entry.jsx --bundle --format=iife --global-name=KozUI --outfile=staff/vendor/koz-ui.js --jsx=automatic --minify"
+  },
+  "dependencies": {
+    "@tanstack/react-virtual": "3.13.19",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "recharts": "2.15.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

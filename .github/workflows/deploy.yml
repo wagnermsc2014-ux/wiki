@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Council UI bundle
+        run: npm ci && npm run build:ui
       - name: Regression tests
         run: node tests/regression.cjs
       - run: pip install -r requirements.txt

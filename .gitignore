@@ -1,4 +1,5 @@
 _site/
+node_modules/
 _held/
 __pycache__/
 .DS_Store

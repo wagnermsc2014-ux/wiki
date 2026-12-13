@@ -673,29 +673,44 @@
 
   function weeklyBoard() {
     const rows = KozAuth.WEEKLY || [];
+    ui.weeklyRows = rows.map(function (row) {
+      const member = memberByName(row.name);
+      const mine = session && KozStore.normName(session.name) === KozStore.normName(row.name);
+      return {
+        key: String(row.rank),
+        rank: row.rank,
+        name: row.name,
+        href: member ? "#/aliado/" + member.id : "",
+        nobility: row.nobility ? KozI18n.titleName(row.nobility) : "",
+        pointsLabel: fmt(row.points),
+        mine: mine
+      };
+    });
+    const table = el("div", { class: "table-wrap" }, [
+      el("table", { class: "stack-table" }, [
+        el("thead", {}, [el("tr", {}, [
+          colHead(t("dash.rank"), "rank"),
+          colHead(t("allies.name"), "primary"),
+          colHead(t("dash.nobility")),
+          colHead(t("dash.points"), "num")
+        ])]),
+        el("tbody", {}, rows.map(function (row) {
+          const member = memberByName(row.name);
+          const mine = session && KozStore.normName(session.name) === KozStore.normName(row.name);
+          return el("tr", { class: mine ? "mine" : "" }, [
+            td(t("dash.rank"), el("span", { class: row.rank <= 3 ? "rank-mark podium" : "rank-mark" }, [String(row.rank)]), "rank"),
+            td(t("allies.name"), member ? el("a", { href: "#/aliado/" + member.id }, [row.name]) : row.name, "primary"),
+            td(t("dash.nobility"), row.nobility ? KozI18n.titleName(row.nobility) : "—", "wide"),
+            td(t("dash.points"), fmt(row.points), "num")
+          ]);
+        }))
+      ])
+    ]);
+    const list = window.KozUI ? el("div", { id: "weekly-virtual" }) : table;
     return el("section", { class: "card weekly", id: "ranking-semanal" }, [
       el("h2", {}, [t("dash.weekly")]),
       el("p", { class: "lead" }, [t("dash.weeklyLead")]),
-      el("div", { class: "table-wrap" }, [
-        el("table", { class: "stack-table" }, [
-          el("thead", {}, [el("tr", {}, [
-            colHead(t("dash.rank"), "rank"),
-            colHead(t("allies.name"), "primary"),
-            colHead(t("dash.nobility")),
-            colHead(t("dash.points"), "num")
-          ])]),
-          el("tbody", {}, rows.map(function (row) {
-            const member = memberByName(row.name);
-            const mine = session && KozStore.normName(session.name) === KozStore.normName(row.name);
-            return el("tr", { class: mine ? "mine" : "" }, [
-              td(t("dash.rank"), el("span", { class: row.rank <= 3 ? "rank-mark podium" : "rank-mark" }, [String(row.rank)]), "rank"),
-              td(t("allies.name"), member ? el("a", { href: "#/aliado/" + member.id }, [row.name]) : row.name, "primary"),
-              td(t("dash.nobility"), row.nobility ? KozI18n.titleName(row.nobility) : "—", "wide"),
-              td(t("dash.points"), fmt(row.points), "num")
-            ]);
-          }))
-        ])
-      ]),
+      list,
       weeklyTopChart(rows)
     ]);
   }
@@ -703,35 +718,19 @@
   function weeklyTopChart(rows) {
     const top = (rows || []).filter(function (row) { return row.rank >= 1 && row.rank <= 20; })
       .sort(function (a, b) { return a.rank - b.rank; });
-    const peak = top.reduce(function (max, row) { return Math.max(max, row.points); }, 0);
-    const scale = el("div", { class: "scale" }, [
-      el("span", {}, ["0"]),
-      el("span", {}, [compactNum(peak / 2)]),
-      el("span", {}, [compactNum(peak)])
-    ]);
-    const list = el("ol", { class: "compare weekly-top" }, top.map(function (row) {
-      const member = memberByName(row.name);
-      const mine = session && KozStore.normName(session.name) === KozStore.normName(row.name);
-      const place = row.rank <= 3 ? "place-" + row.rank : "";
-      const cls = [place, mine ? "mine" : ""].filter(Boolean).join(" ");
-      const width = peak > 0 ? Math.max(4, Math.round(row.points / peak * 100)) : 0;
-      const bar = document.createElement("i");
-      growBar(bar, width + "%");
-      const who = member ? el("a", { href: "#/aliado/" + member.id }, [row.name]) : el("span", { class: "who" }, [row.name]);
-      return el("li", { class: cls }, [
-        el("span", { class: "place" }, [String(row.rank)]),
-        who,
-        el("b", { class: "value" }, [fmt(row.points)]),
-        el("div", { class: "lane" }, [
-          el("span", { class: "track", title: row.name + ": " + fmt(row.points) }, [bar])
-        ])
-      ]);
-    }));
+    ui.topRows = top.map(function (row) {
+      return {
+        rank: row.rank,
+        name: row.name,
+        label: row.rank + "  " + row.name,
+        points: row.points,
+        pointsLabel: fmt(row.points)
+      };
+    });
     return el("div", { class: "weekly-chart" }, [
       el("h3", {}, [t("dash.top20")]),
       el("p", { class: "lead" }, [t("dash.top20Lead")]),
-      top.length ? scale : null,
-      top.length ? list : el("p", { class: "mute" }, [t("dash.noReadings")])
+      top.length ? el("div", { id: "vs-top-chart" }) : el("p", { class: "mute" }, [t("dash.noReadings")])
     ]);
   }
 
@@ -916,6 +915,19 @@
   }
 
   function memberTable(list) {
+    ui.allyRows = list.map(function (m) {
+      const power = KozStore.currentStat(m, "power");
+      return {
+        key: m.id,
+        name: m.name,
+        href: "#/aliado/" + m.id,
+        rank: m.rank || "",
+        power: power ? fmt(power.value) : "—",
+        infractions: String(KozStore.countFor(db, m.id)),
+        inactive: m.status === "inativo"
+      };
+    });
+    if (window.KozUI) return el("div", { id: "allies-virtual" });
     return el("div", { class: "table-wrap" }, [
       el("table", { class: "stack-table" }, [
         el("thead", {}, [el("tr", {}, [
@@ -1133,12 +1145,14 @@
       }, [statLabel(key)]);
     }));
     const series = KozStore.statSeries(member, ui.stat);
+    ui.seriesPoints = series.map(function (point) { return { date: fmtDate(point.date), value: point.value }; });
+    ui.seriesLabel = statLabel(ui.stat);
     const place = KozStore.placeFor(db, member, ui.stat);
     const last = series.length ? series[series.length - 1] : null;
     return el("section", { class: "card" }, [
       el("h2", {}, [t("ally.series", { stat: statLabel(ui.stat) })]),
       tabs,
-      series.length ? chartSvg(series, t("ally.chart", { stat: statLabel(ui.stat), name: member.name })) : el("p", { class: "mute" }, [t("ally.noSeries")]),
+      series.length ? (window.KozUI ? el("div", { id: "ally-series" }) : chartSvg(series, t("ally.chart", { stat: statLabel(ui.stat), name: member.name }))) : el("p", { class: "mute" }, [t("ally.noSeries")]),
       last ? el("p", { class: "mute" }, [t("ally.latest", { name: member.name, value: fmt(last.value), date: fmtDate(last.date) })]) : null,
       place ? el("p", { class: "mute" }, [t("ally.place", { name: member.name, place: place.place, stat: statLabel(ui.stat), of: place.of })]) : null
     ]);
@@ -1778,6 +1792,19 @@
         }
       }
     }
+    mountCouncilUi();
+  }
+
+  function mountCouncilUi() {
+    if (!window.KozUI) return;
+    const weekly = document.getElementById("weekly-virtual");
+    if (weekly) KozUI.mountWeekly(weekly, ui.weeklyRows || []);
+    const top = document.getElementById("vs-top-chart");
+    if (top) KozUI.mountTop20(top, ui.topRows || []);
+    const allies = document.getElementById("allies-virtual");
+    if (allies) KozUI.mountAllies(allies, ui.allyRows || []);
+    const series = document.getElementById("ally-series");
+    if (series) KozUI.mountSeries(series, ui.seriesPoints || [], ui.seriesLabel || "", fmt);
   }
 
   function view() {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Council charts use Recharts 2.15.4, the same library as seu-sorriso-agora, and animate for 1.2 seconds when the page loads. Long lists use TanStack Virtual 3.13.19.
 - The logged-in dashboard opens with the weekly VS ranking. Only listed places are shown.
 - The full alliance list is in the council. R5 is King and the banner offices stay highlighted after login, together with a named court rank, position, or honor. R3, R2, and R1 are members and cannot sign in.
 - Login nickname is a typed field. The page no longer offers the officer list, and a wrong nickname gets the same answer as a wrong password.

@@ -4,9 +4,9 @@
   else root.KozAuth = api;
 })(typeof self !== "undefined" ? self : this, function () {
   const DEFAULT_PASSWORD = "Koz123$";
-  const ROSTER_VERSION = "2026-12-12";
-  const READING_DATE = "2026-12-12";
-  const READING_AT = "2026-12-12T00:00:00.000Z";
+  const ROSTER_VERSION = "2026-12-13";
+  const READING_DATE = "2026-12-13";
+  const READING_AT = "2026-12-13T00:00:00.000Z";
   const ITERATIONS = 100000;
   const DEFAULT_HONOR = "A Glória Aguarda";
   const DEFAULT_POWER_TITLE = "Ainda Sem Provas";
@@ -19,6 +19,118 @@
 
   function slug(name) {
     return String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+
+  // Distribuir Recompensas, 2026-12-13. Order: helps, donations, rewards, cityAttacks, soldierKills.
+  const REWARD_SCREEN = {
+    "ThreeTrees": [10, 4, 0, 2, 0],
+    "ChicoBlack": [14, 20, 3, 22, 5],
+    "ilorla": [1, 1, 3, 5, 40],
+    "Danimals": [29, 8, 0, 23, 25],
+    "Iron Baron": [3, 41, 0, 31, 25],
+    "Night Lord": [13, 11, 0, 7, 15],
+    "dudeman": [7, 6, 3, 15, 35],
+    "leon1217": [20, 14, 3, 1, 15],
+    "xaxabel": [16, 28, 3, 16, 25],
+    "ChicagoJit": [17, 2, 0, 4, 10],
+    "TechSean": [40, 50, 3, 11, 15],
+    "ColeP": [9, 44, 0, 18, 58],
+    "XoloToxico": [28, 63, 0, 72, 0],
+    "Gabriel Paulo": [11, 12, 0, 45, 0],
+    "Danyxd": [62, 25, 0, 43, 11],
+    "Mtn Ekul": [12, 10, 3, 38, 35],
+    "Widalijo": [60, 24, 0, 12, 0],
+    "Bullstar": [34, 39, 0, 40, 10],
+    "CMD JR": [30, 65, 3, 8, 40],
+    "LordManKingGuy": [89, 74, 0, 88, 0],
+    "Forpils": [39, 48, 0, 46, 0],
+    "Royal Heinous": [67, 51, 0, 78, 10],
+    "Hadoolga": [77, 9, 0, 83, 0],
+    "KKenny": [71, 60, 0, 41, 10],
+    "Just4fun": [22, 7, 3, 27, 5],
+    "Queen Leila": [5, 56, 3, 25, 20],
+    "hermetica": [74, 36, 0, 96, 0],
+    "Neshaa": [31, 38, 3, 51, 5],
+    "Madbone": [49, 16, 0, 89, 0],
+    "Bellatrix96": [66, 62, 0, 84, 0],
+    "TheMoi": [70, 29, 0, 55, 0],
+    "Eveline1": [36, 30, 0, 6, 0],
+    "BrunoZoka": [92, 82, 0, 96, 0],
+    "Jaukibruix Altair": [88, 55, 0, 61, 10],
+    "Ace0501": [44, 23, 0, 57, 3],
+    "Art03": [50, 13, 0, 77, 0],
+    "RandomLord": [46, 81, 0, 20, 15],
+    "Strkr": [26, 19, 0, 3, 15],
+    "DudefromKS": [58, 37, 0, 50, 0],
+    "Mommabun": [53, 53, 0, 91, 5],
+    "FearlessFalcon": [18, 17, 3, 39, 5],
+    "Mtkillll": [32, 84, 0, 59, 0],
+    "tripbzz": [82, 83, 0, 74, 0],
+    "Winter Land": [4, 49, 0, 81, 0],
+    "graww": [37, 33, 0, 71, 10],
+    "Resinfingerz": [80, 58, 0, 49, 0],
+    "MayDay": [35, 15, 0, 26, 0],
+    "Slammyy": [27, 61, 0, 10, 0],
+    "Synetos": [2, 34, 0, 62, 15],
+    "Ready432": [48, 45, 0, 47, 0],
+    "Stipid Udiot": [8, 26, 0, 24, 15],
+    "Filetofish": [69, 40, 0, 64, 15],
+    "Jerry love": [15, 21, 0, 32, 8],
+    "Vilkas": [19, 5, 3, 9, 15],
+    "KingJuBandz": [42, 75, 2, 17, 0],
+    "CoverGirl": [6, 46, 0, 75, 0],
+    "punkintaytay": [38, 42, 3, 60, 0],
+    "Kalabar": [51, 18, 1, 70, 15],
+    "Bloodrose": [55, 54, 0, 36, 0],
+    "Slaytina": [84, 80, 0, 63, 0],
+    "Shutbomb": [43, 3, 0, 42, 20],
+    "LoboOso": [65, 35, 0, 34, 0],
+    "NewG": [52, 27, 0, 96, 0],
+    "Rezist": [68, 59, 0, 65, 0],
+    "SatanDaHora": [63, 67, 0, 56, 0],
+    "Jamesfli": [54, 73, 0, 19, 0],
+    "Executor 01": [56, 94, 0, 82, 0],
+    "The Big Dill": [93, 87, 0, 58, 0],
+    "MysticSanchez": [57, 32, 0, 85, 0],
+    "DloS": [76, 77, 0, 14, 0],
+    "tommyshark": [72, 86, 3, 86, 0],
+    "Dovahrgon": [41, 68, 0, 37, 0],
+    "MjolnirHeim": [45, 64, 0, 87, 2],
+    "Mannyflowers": [96, 96, 0, 96, 0],
+    "Tamicro": [75, 79, 0, 52, 0],
+    "Lady Emille": [81, 22, 1, 69, 0],
+    "Homie1956": [25, 69, 0, 30, 0],
+    "igorfribeiroo": [79, 70, 0, 54, 0],
+    "Nicotim": [94, 76, 0, 80, 0],
+    "Lord Peterson": [95, 95, 0, 79, 11],
+    "DemonTime69": [33, 52, 0, 33, 0],
+    "No1Angel": [78, 85, 0, 44, 0],
+    "Mulldog": [59, 88, 0, 35, 0],
+    "socramviolao": [47, 90, 0, 28, 10],
+    "Famine": [21, 66, 0, 13, 1],
+    "Big Daddy Bob": [73, 57, 2, 76, 0],
+    "Lisboa86": [64, 43, 0, 66, 0],
+    "DJ Picklez": [85, 71, 0, 96, 0],
+    "nohav": [24, 31, 0, 29, 0],
+    "Crkeasling": [83, 72, 0, 68, 0],
+    "Bealthy Hitch": [87, 92, 0, 53, 0],
+    "Neto barros": [91, 93, 0, 67, 2],
+    "thisguyry": [61, 78, 0, 90, 0],
+    "Wizardsleeve90": [86, 89, 3, 73, 0],
+    "Ignxte": [90, 91, 0, 48, 0]
+  };
+
+  function rewardWeek(name) {
+    const row = REWARD_SCREEN[name];
+    if (!row) return null;
+    return {
+      helps: row[0],
+      donations: row[1],
+      rewards: row[2],
+      rewardsMax: 3,
+      cityAttacks: row[3],
+      soldierKills: row[4]
+    };
   }
 
   function ally(role, name, power, castle, extra) {
@@ -35,7 +147,8 @@
       posto: extra.posto || "",
       cargo: extra.cargo || "",
       honra: extra.honra || DEFAULT_HONOR,
-      powerTitle: extra.powerTitle || DEFAULT_POWER_TITLE
+      powerTitle: extra.powerTitle || DEFAULT_POWER_TITLE,
+      week: extra.week === undefined ? rewardWeek(name) : extra.week
     };
   }
 
@@ -68,7 +181,7 @@
     ally("R3", "CMD JR", 16700000, 22),
     ally("R3", "Danyxd", 20900000, 20),
     ally("R3", "Just4fun", 47000000, 22),
-    ally("R3", "KKenny", 79600000, 24),
+    ally("R3", "KKenny", 79600000, 25),
     ally("R3", "Eveline1", 27900000, 20),
     ally("R3", "Widalijo", 30800000, 21),
     ally("R3", "hermetica", 41700000, 22),
@@ -81,7 +194,7 @@
     ally("R3", "Forpils", 44600000, 23),
     ally("R3", "Hadoolga", 11300000, 20),
     ally("R3", "XoloToxico", 15100000, 21),
-    ally("R3", "Neshaa", 25600000, 20),
+    ally("R3", "Neshaa", 25600000, 21),
     ally("R3", "UrADeekhole", 19400000, 24),
     ally("R3", "LordManKingGuy", 22900000, 21),
     ally("R3", "Royal Heinous", 33700000, 19),
@@ -92,7 +205,7 @@
     ally("R2", "Winter Land", 24000000, 20),
     ally("R2", "NewG", 21000000, 21),
     ally("R2", "Executor 01", 21100000, 16),
-    ally("R2", "Gabriel Paulo", 29300000, 20),
+    ally("R3", "Gabriel Paulo", 29300000, 20),
     ally("R2", "Stipid Udiot", 27500000, 22),
     ally("R2", "Jerry love", 19100000, 21),
     ally("R2", "The Big Dill", 12200000, 17),
@@ -106,7 +219,7 @@
     ally("R2", "MayDay", 18300000, 20),
     ally("R2", "Mommabun", 16100000, 21),
     ally("R2", "Kalabar", 13100000, 19),
-    ally("R2", "Rezist", 11100000, 15),
+    ally("R2", "Rezist", 11100000, 16),
     ally("R2", "Slammyy", 19300000, 22),
     ally("R2", "MysticSanchez", 28800000, 19),
     ally("R2", "graww", 27900000, 19),
@@ -128,11 +241,11 @@
     ally("R1", "Famine", 24200000, 20),
     ally("R1", "No1Angel", 13900000, 20),
     ally("R1", "MjolnirHeim", 25100000, 21),
-    ally("R1", "Lady Emille", 14900000, 20),
+    ally("R1", "Lady Emille", 14900000, 21),
     ally("R1", "DemonTime69", 17400000, 19),
     ally("R1", "Lisboa86", 14400000, 20),
     ally("R1", "Big Daddy Bob", 24900000, 20),
-    ally("R1", "Mulldog", 23400000, 19),
+    ally("R1", "Mulldog", 23400000, 20),
     ally("R1", "socramviolao", 14900000, 20),
     ally("R1", "Homie1956", 39800000, 19),
     ally("R1", "DJ Picklez", 12200000, 19),
@@ -145,7 +258,9 @@
     ally("R1", "Crkeasling", 13100000, 20),
     ally("R1", "Neto barros", 12400000, 20),
     ally("R1", "Wizardsleeve90", 25600000, 19),
-    ally("R1", "Ignxte", 21800000, 20)
+    ally("R1", "Ignxte", 21800000, 20),
+    ally("R1", "Mannyflowers", null, 20),
+    ally("R1", "Lord Peterson", null, 20)
   ];
 
   function bytesToB64(bytes) {
@@ -278,6 +393,17 @@
       member.honra = row.honra || DEFAULT_HONOR;
       member.powerTitle = row.powerTitle || DEFAULT_POWER_TITLE;
       member.hearts = row.hearts == null ? null : row.hearts;
+      if (row.week) {
+        member.week = {
+          helps: row.week.helps,
+          donations: row.week.donations,
+          rewards: row.week.rewards,
+          rewardsMax: row.week.rewardsMax == null ? 3 : row.week.rewardsMax,
+          cityAttacks: row.week.cityAttacks,
+          soldierKills: row.week.soldierKills,
+          date: READING_DATE
+        };
+      }
       if (row.title) {
         const note = "Cargo no conselho: " + row.title + ".";
         if (!member.notes || member.notes.indexOf("Cargo no conselho:") === 0) member.notes = note;

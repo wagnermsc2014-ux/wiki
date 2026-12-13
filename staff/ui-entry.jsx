@@ -99,7 +99,8 @@ function AllyRow(props) {
     React.createElement("b", null, row.name),
     React.createElement("span", null, row.rank || "—"),
     React.createElement("span", null, row.power),
-    React.createElement("span", { className: "wide" }, row.infractions)
+    React.createElement("span", null, row.infractions),
+    row.week ? React.createElement("span", { className: "wide week-line" }, row.week) : null
   );
 }
 
@@ -178,7 +179,7 @@ export function mountWeekly(el, rows) {
 export function mountAllies(el, rows) {
   mount("allies", el, React.createElement(VirtualList, {
     items: rows,
-    estimate: 64,
+    estimate: 88,
     renderItem: function (row) { return React.createElement(AllyRow, { row: row }); }
   }));
 }

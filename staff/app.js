@@ -924,6 +924,7 @@
         rank: m.rank || "",
         power: power ? fmt(power.value) : "—",
         infractions: String(KozStore.countFor(db, m.id)),
+        week: weekText(m),
         inactive: m.status === "inativo"
       };
     });
@@ -945,7 +946,10 @@
           const kills = KozStore.currentStat(m, "kills");
           const contrib = KozStore.currentStat(m, "contribution");
           return el("tr", { class: m.status === "inativo" ? "inativo" : "" }, [
-            td(t("allies.name"), el("a", { href: "#/aliado/" + m.id }, [m.name]), "primary"),
+            td(t("allies.name"), el("span", {}, [
+              el("a", { href: "#/aliado/" + m.id }, [m.name]),
+              weekText(m) ? el("span", { class: "week-line" }, [" " + weekText(m)]) : null
+            ]), "primary"),
             td(t("col.id"), m.gameId || "—"),
             td(t("col.rank"), rankBadge(m.rank)),
             td(t("stat.power"), power ? el("span", {}, [fmt(power.value), " ", deltaNode(power.delta)]) : "—", "num"),
@@ -975,6 +979,7 @@
     return el("div", {}, [
       el("p", {}, [el("a", { href: "#/aliados" }, [t("nav.allies")])]),
       ui.edit ? memberForm(member) : memberHead(member),
+      weekBoard(member),
       statBoard(member),
       chartBlock(member),
       el("div", { class: "split" }, [
@@ -1098,6 +1103,41 @@
     db.members = db.members.filter(function (m) { return m.id !== member.id; });
     saveDb();
     go("#/aliados", t("ally.deleted", { name: member.name }));
+  }
+
+  function weekText(member) {
+    const w = member && member.week;
+    if (!w || typeof w.helps !== "number") return "";
+    const max = w.rewardsMax == null ? 3 : w.rewardsMax;
+    return [
+      t("week.helps") + " " + w.helps,
+      t("week.donations") + " " + w.donations,
+      t("week.soldierKills") + " " + w.soldierKills,
+      t("week.cityAttacks") + " " + w.cityAttacks,
+      t("week.rewards") + " " + w.rewards + "/" + max
+    ].join(" · ");
+  }
+
+  function weekBoard(member) {
+    const w = member && member.week;
+    if (!w || typeof w.helps !== "number") return null;
+    const max = w.rewardsMax == null ? 3 : w.rewardsMax;
+    const cards = [
+      [t("week.helps"), String(w.helps)],
+      [t("week.donations"), String(w.donations)],
+      [t("week.soldierKills"), String(w.soldierKills)],
+      [t("week.cityAttacks"), String(w.cityAttacks)],
+      [t("week.rewards"), w.rewards + "/" + max]
+    ];
+    return el("section", { class: "card", id: "alliance-week" }, [
+      el("h2", {}, [t("week.title")]),
+      el("div", { class: "statgrid week-grid" }, cards.map(function (card) {
+        return el("article", { class: "kpi" }, [
+          el("span", {}, [card[0]]),
+          el("b", {}, [card[1]])
+        ]);
+      }))
+    ]);
   }
 
   function statBoard(member) {

@@ -236,6 +236,7 @@ td a:hover { text-decoration: underline; }
 .sort-tools { display: none; }
 .person { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
 .statgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 12px 0; }
+.statgrid.week-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .tabs button[aria-pressed="true"] { background: var(--tint); color: var(--red-ink); border-color: var(--gold); }
 .clip { max-width: 36ch; overflow-wrap: anywhere; }
@@ -247,7 +248,7 @@ td a:hover { text-decoration: underline; }
   }
 }
 @media (max-width: 900px) {
-  .kpis, .statgrid, .gate-grid, .split, .fields { grid-template-columns: 1fr 1fr; }
+  .kpis, .statgrid, .statgrid.week-grid, .gate-grid, .split, .fields { grid-template-columns: 1fr 1fr; }
   .split, .gate-grid { grid-template-columns: 1fr; }
   .sort-tools { display: flex; flex: 1 1 200px; gap: 8px; align-items: center; }
   .sort-tools select { flex: 1 1 auto; }
@@ -310,6 +311,7 @@ td a:hover { text-decoration: underline; }
   border-bottom: 1px solid var(--line);
 }
 .vrow.ally { grid-template-columns: minmax(0, 1.6fr) 4rem minmax(0, 1fr) auto; text-decoration: none; color: inherit; }
+.vrow.ally .week-line { grid-column: 1 / -1; color: var(--mute); font-size: 0.85rem; line-height: 1.35; }
 .vrow.mine, .vrow.ally:hover { background: color-mix(in srgb, #d4a63a 18%, transparent); }
 .vrow.inactive { opacity: 0.55; }
 .recharts-host { color: var(--ink); min-height: 240px; }

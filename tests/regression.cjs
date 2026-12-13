@@ -52,12 +52,12 @@ const EXPECTED = [
   ["ChicagoJit", "R4", "", 56000000, 24, 534000, 1287]
 ];
 
-assert(auth.ROSTER.length === 95, "roster has every member");
+assert(auth.ROSTER.length === 97, "roster has every member");
 assert(auth.ROSTER.filter(function (r) { return r.role === "R5"; }).length === 1, "one R5");
 assert(auth.ROSTER.filter(function (r) { return r.role === "R4"; }).length === 10, "ten R4");
-assert(auth.ROSTER.filter(function (r) { return r.role === "R3"; }).length === 24, "twenty-four R3");
-assert(auth.ROSTER.filter(function (r) { return r.role === "R2"; }).length === 39, "thirty-nine R2");
-assert(auth.ROSTER.filter(function (r) { return r.role === "R1"; }).length === 21, "twenty-one R1");
+assert(auth.ROSTER.filter(function (r) { return r.role === "R3"; }).length === 25, "twenty-five R3");
+assert(auth.ROSTER.filter(function (r) { return r.role === "R2"; }).length === 38, "thirty-eight R2");
+assert(auth.ROSTER.filter(function (r) { return r.role === "R1"; }).length === 23, "twenty-three R1");
 EXPECTED.forEach(function (row) {
   const got = auth.ROSTER.find(function (r) { return r.name === row[0]; });
   assert(got && got.role === row[1] && got.title === row[2] && got.power === row[3] && got.castle === row[4] && got.kills === row[5] && got.hearts === row[6], "roster row " + row[0]);
@@ -79,6 +79,22 @@ const chicago = auth.ROSTER.find(function (r) { return r.name === "ChicagoJit"; 
 assert(chicago && chicago.posto === "Duque Condado de Ondas Azuis" && chicago.cargo === "Comandante Militar" && chicago.honra === "Mão de Ouro" && chicago.powerTitle === "Ainda Sem Provas", "ChicagoJit profile");
 const cole = auth.ROSTER.find(function (r) { return r.name === "ColeP"; });
 assert(cole && cole.role === "R3" && cole.power === 31400000 && cole.castle === 22 && cole.honra === "A Glória Aguarda" && !auth.canLogin(cole.role), "R3 is a member without login");
+const trees = auth.ROSTER.find(function (r) { return r.name === "ThreeTrees"; });
+assert(trees && trees.castle === 26 && trees.week && trees.week.helps === 10 && trees.week.rewards === 0 && trees.week.rewardsMax === 3, "ThreeTrees helps 10 and rewards 0");
+const chico = auth.ROSTER.find(function (r) { return r.name === "ChicoBlack"; });
+assert(chico && chico.week && chico.week.rewards === 3, "ChicoBlack rewards 3");
+const manny = auth.ROSTER.find(function (r) { return r.name === "Mannyflowers"; });
+assert(manny && manny.role === "R1" && manny.castle === 20 && !auth.canLogin(manny.role), "Mannyflowers exists and cannot log in");
+const peterson = auth.ROSTER.find(function (r) { return r.name === "Lord Peterson"; });
+assert(peterson && peterson.role === "R1" && peterson.week && peterson.week.soldierKills === 11 && !auth.canLogin(peterson.role), "Lord Peterson soldierKills 11");
+const gabriel = auth.ROSTER.find(function (r) { return r.name === "Gabriel Paulo"; });
+assert(gabriel && gabriel.role === "R3" && gabriel.castle === 20 && !auth.canLogin(gabriel.role), "Gabriel Paulo is R3 without login");
+assert(auth.ROSTER.find(function (r) { return r.name === "KKenny"; }).castle === 25, "KKenny castle is 25");
+assert(auth.ROSTER.find(function (r) { return r.name === "Lady Emille"; }).castle === 21, "Lady Emille castle is 21");
+assert(auth.ROSTER.find(function (r) { return r.name === "Rezist"; }).castle === 16, "Rezist castle is 16");
+assert(!auth.WEEKLY.some(function (row) { return row.name === "Mannyflowers" || row.name === "Lord Peterson"; }), "new members have no invented VS rank");
+const withoutWeek = auth.ROSTER.filter(function (r) { return !r.week; }).map(function (r) { return r.name; }).sort();
+assert(withoutWeek.length === 2 && withoutWeek[0] === "TakandTak" && withoutWeek[1] === "UrADeekhole", "only members missing from the reward screen have no week");
 
 const seed = JSON.parse(fs.readFileSync(path.join(staff, "seed.json"), "utf8"));
 assert(seed.version === auth.ROSTER_VERSION, "seed version");
@@ -98,7 +114,7 @@ assert(!JSON.stringify(seed).includes(auth.DEFAULT_PASSWORD), "seed stores hashe
   const db = store.emptyDb();
   auth.applyRoster(db, seed, store);
   assert(db.officers.length === 11, "apply roster officers");
-  assert(db.members.length === 95, "apply roster members");
+  assert(db.members.length === 97, "apply roster members");
   assert(db.officers.every(function (o) { return o.mustChangePassword === true; }), "first login must change password");
   const leader = auth.findOfficer(db, "threetrees", store);
   assert(leader && leader.role === "R5" && leader.id === "r5-threetrees", "nickname login is case insensitive");
@@ -154,7 +170,33 @@ assert(!JSON.stringify(seed).includes(auth.DEFAULT_PASSWORD), "seed stores hashe
   assert(below && below.rank === "R1" && below.powerTitle === "Ainda Sem Provas" && below.honra === "A Glória Aguarda" && !seed.officers[below.id], "R1 stays out of the login seed");
 
   auth.applyRoster(db, seed, store);
-  assert(db.officers.length === 11 && db.members.length === 95, "roster apply is idempotent");
+  assert(db.officers.length === 11 && db.members.length === 97, "roster apply is idempotent");
+  const mannyMember = store.findMember(db, { name: "Mannyflowers" });
+  assert(mannyMember && mannyMember.rank === "R1" && mannyMember.week && mannyMember.week.helps === 96 && mannyMember.week.rewards === 0 && auth.findOfficer(db, "Mannyflowers", store) === null, "Mannyflowers is stored without a login");
+  const petersonMember = store.findMember(db, { name: "Lord Peterson" });
+  assert(petersonMember && petersonMember.week && petersonMember.week.soldierKills === 11 && petersonMember.week.rewardsMax === 3, "Lord Peterson week is on the member");
+  const treesMember = store.findMember(db, { name: "ThreeTrees" });
+  assert(treesMember && treesMember.week && treesMember.week.helps === 10 && treesMember.week.rewards === 0 && treesMember.week.cityAttacks === 2 && treesMember.week.soldierKills === 0 && treesMember.week.donations === 4, "ThreeTrees week is on the member");
+  assert(store.findMember(db, { name: "ChicoBlack" }).week.rewards === 3, "ChicoBlack week rewards are 3");
+  const kenny = store.findMember(db, { name: "KKenny" });
+  kenny.snapshots.push({
+    id: "old-kkenny",
+    date: "2026-12-12",
+    power: 79600000,
+    kills: null,
+    castle: 24,
+    contribution: null,
+    donations: null,
+    troops: null,
+    at: "2026-12-12T00:00:00.000Z"
+  });
+  auth.applyRoster(db, seed, store);
+  assert(kenny.snapshots.some(function (s) { return s.date === "2026-12-12" && s.castle === 24; }), "older castle reading stays");
+  assert(store.currentStat(kenny, "castle").value === 25, "KKenny current castle is 25");
+  assert(kenny.snapshots.filter(function (s) { return s.date === "2026-12-13"; }).length === 1, "new roster date adds one snapshot");
+  assert(store.currentStat(store.findMember(db, { name: "Lady Emille" }), "castle").value === 21, "Lady Emille current castle is 21");
+  assert(store.currentStat(store.findMember(db, { name: "Rezist" }), "castle").value === 16, "Rezist current castle is 16");
+  assert(store.findMember(db, { name: "Gabriel Paulo" }).rank === "R3", "Gabriel Paulo rank is stored as R3");
 
   const problems = auth.passwordProblems("Koz123$", "Koz123$");
   assert(problems.indexOf("default") >= 0, "cannot keep the initial password");
@@ -203,6 +245,7 @@ assert(!JSON.stringify(seed).includes(auth.DEFAULT_PASSWORD), "seed stores hashe
   assert(pkg.dependencies["@tanstack/react-virtual"] === "3.13.19", "lists use TanStack Virtual 3.13.19");
   assert(uiEntry.includes("ANIMATION_MS = 1200") && uiEntry.includes("animationDuration: ANIMATION_MS") && uiEntry.includes('animationEasing: "ease-out"'), "charts animate on load");
   assert(uiEntry.includes("useVirtualizer") && uiEntry.includes("THRESHOLD = 24"), "long lists virtualize from 24 rows");
+  assert(uiEntry.includes("row.week") && loginSource.includes("weekBoard") && loginSource.includes('t("week.helps")') && loginSource.includes('t("week.soldierKills")'), "ally screens show the weekly reward figures");
   assert(fs.existsSync(path.join(staff, "vendor", "koz-ui.js")), "UI bundle is built");
   assert(fs.readFileSync(path.join(staff, "index.html"), "utf8").includes("vendor/koz-ui.js"), "council page loads the UI bundle");
   const branching = fs.readFileSync(path.join(root, "docs", "BRANCHING.md"), "utf8");

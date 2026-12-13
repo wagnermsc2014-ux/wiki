@@ -299,6 +299,25 @@ td a:hover { text-decoration: underline; }
   .banner img { height: 56px; }
   .stack-table tr { grid-template-columns: minmax(0, 1fr); }
 }
+.vlist-scroll { max-height: min(70vh, 640px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+.vrow {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.vrow.ally { grid-template-columns: minmax(0, 1.6fr) 4rem minmax(0, 1fr) auto; text-decoration: none; color: inherit; }
+.vrow.mine, .vrow.ally:hover { background: color-mix(in srgb, #d4a63a 18%, transparent); }
+.vrow.inactive { opacity: 0.55; }
+.recharts-host { color: var(--ink); min-height: 240px; }
+@media (max-width: 640px) {
+  .vrow, .vrow.ally { grid-template-columns: auto minmax(0, 1fr); }
+  .vrow .wide { grid-column: 1 / -1; }
+  .recharts-host { min-height: 280px; }
+}
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto; }
   .weekly-bars i, .weekly-top .track i { transition: none; }

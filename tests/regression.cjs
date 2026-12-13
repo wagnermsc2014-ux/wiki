@@ -197,6 +197,14 @@ assert(!JSON.stringify(seed).includes(auth.DEFAULT_PASSWORD), "seed stores hashe
   assert(deploy.includes("cp -r staff _site/staff"), "published site includes the council");
   const template = fs.readFileSync(path.join(root, "template.html"), "utf8");
   assert(template.includes('href="staff/"'), "wiki banner links to the council");
+  const uiEntry = fs.readFileSync(path.join(staff, "ui-entry.jsx"), "utf8");
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  assert(pkg.dependencies.recharts === "2.15.4", "charts use Recharts 2.15.4");
+  assert(pkg.dependencies["@tanstack/react-virtual"] === "3.13.19", "lists use TanStack Virtual 3.13.19");
+  assert(uiEntry.includes("ANIMATION_MS = 1200") && uiEntry.includes("animationDuration: ANIMATION_MS") && uiEntry.includes('animationEasing: "ease-out"'), "charts animate on load");
+  assert(uiEntry.includes("useVirtualizer") && uiEntry.includes("THRESHOLD = 24"), "long lists virtualize from 24 rows");
+  assert(fs.existsSync(path.join(staff, "vendor", "koz-ui.js")), "UI bundle is built");
+  assert(fs.readFileSync(path.join(staff, "index.html"), "utf8").includes("vendor/koz-ui.js"), "council page loads the UI bundle");
   const branching = fs.readFileSync(path.join(root, "docs", "BRANCHING.md"), "utf8");
   assert(branching.includes("pull request into `main`"), "branch standard targets main");
 

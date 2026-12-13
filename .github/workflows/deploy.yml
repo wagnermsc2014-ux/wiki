@@ -35,6 +35,7 @@ jobs:
           python3 build.py . template.html _site/index.html --files
           cp -r assets _site/assets
           cp -r staff _site/staff
+          cp favicon.ico _site/favicon.ico
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

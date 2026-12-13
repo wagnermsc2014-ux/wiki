@@ -73,4 +73,10 @@ if not FILES:
     page = re.sub(r'src="(assets/[^"]+)"', embed, page)  # logo and any template images
 page = page.replace("/*__DATA__*/", data)
 out.write_text(page, encoding="utf-8")
+icon = content / "favicon.ico"
+if icon.is_file():
+    dest = out.parent / "favicon.ico"
+    if dest.resolve() != icon.resolve():
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(icon.read_bytes())
 print(f"Built {out} with {len(pages)} pages, {len(page)//1024} KB")

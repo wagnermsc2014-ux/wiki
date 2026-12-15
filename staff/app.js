@@ -914,6 +914,11 @@
     return el("th", { scope: "col", class: kind || "" }, [el("button", { type: "button", class: "sort", onclick: function () { toggleSort(key); } }, [label + mark])]);
   }
 
+  function sortBtn(label, key) {
+    const mark = ui.memberSort === key ? (ui.memberDir < 0 ? " ↓" : " ↑") : "";
+    return el("button", { type: "button", class: "sort", "aria-pressed": String(ui.memberSort === key), onclick: function () { toggleSort(key); } }, [label + mark]);
+  }
+
   function memberTable(list) {
     ui.allyRows = list.map(function (m) {
       const power = KozStore.currentStat(m, "power");
@@ -928,7 +933,15 @@
         inactive: m.status === "inativo"
       };
     });
-    if (window.KozUI) return el("div", { id: "allies-virtual" });
+    if (window.KozUI) return el("div", {}, [
+      el("div", { class: "vrow ally vhead" }, [
+        sortBtn(t("allies.name"), "name"),
+        sortBtn(t("col.rank"), "rank"),
+        sortBtn(t("stat.power"), "power"),
+        sortBtn(t("nav.infractions"), "infractions")
+      ]),
+      el("div", { id: "allies-virtual" })
+    ]);
     return el("div", { class: "table-wrap" }, [
       el("table", { class: "stack-table" }, [
         el("thead", {}, [el("tr", {}, [

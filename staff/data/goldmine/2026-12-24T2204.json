@@ -1,0 +1,15 @@
+{
+  "capturedAt": "2026-12-24T22:04:00-07:00",
+  "source": "In-game Gold Mine Conquest battle record, read through iPhone Mirroring. The game shows 4 wins and 5 defeats in 9 battles. The Dec 25 battle was read on this date; the older ones carry over from earlier captures.",
+  "battles": [
+    {"at":"2026-12-25T02:30:00Z","group":"A","gold":309908,"players":18,"opponent":{"tag":"24k","name":"명품","kingdom":136,"group":"B","gold":266806,"players":18},"win":true},
+    {"at":"2026-12-18T19:30:00Z","group":"B","gold":320986,"players":10,"opponent":{"tag":"55yt","name":"Forest Deer","kingdom":116,"group":"A","gold":241593,"players":12},"win":true},
+    {"at":"2026-12-18T02:30:00Z","group":"A","gold":281544,"players":20,"opponent":{"tag":"OmG","name":"Omega Warriors","kingdom":115,"group":"A","gold":288315,"players":15},"win":false},
+    {"at":"2026-12-11T19:30:00Z","group":"B","gold":207159,"players":7,"opponent":{"tag":"HRF","name":"HRAFNIR","kingdom":128,"group":"A","gold":368274,"players":12},"win":false},
+    {"at":"2026-12-11T02:30:00Z","group":"A","gold":420222,"players":20,"opponent":{"tag":"KEF","name":"皇衛府","kingdom":129,"group":"A","gold":175438,"players":13},"win":true},
+    {"at":"2026-12-04T19:30:00Z","group":"B","gold":63372,"players":5,"opponent":{"tag":"EOD","name":"Empire of Dragons","kingdom":127,"group":"B","gold":569050,"players":17},"win":false},
+    {"at":"2026-12-04T02:30:00Z","group":"A","gold":186915,"players":20,"opponent":{"tag":"EOD","name":"Empire of Dragons","kingdom":127,"group":"A","gold":408729,"players":21},"win":false},
+    {"at":"2026-11-27T19:30:00Z","group":"B","gold":507517,"players":7,"opponent":{"tag":"FOX","name":"THE FOX CREW","kingdom":127,"group":"B","gold":85509,"players":5},"win":true},
+    {"at":"2026-11-27T02:30:00Z","group":"A","gold":169577,"players":17,"opponent":{"tag":"ZEAL","name":"Immortal Zealots","kingdom":127,"group":"A","gold":422409,"players":17},"win":false}
+  ]
+}

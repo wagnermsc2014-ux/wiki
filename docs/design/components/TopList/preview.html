@@ -1,0 +1,14 @@
+<!-- @dsCard group="Cards" height=298 -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><style>body { padding: 16px; }</style></head>
+<body>
+<script>
+const { ui, table } = KozCouncil;
+const now = new Date().toISOString().slice(0, 19) + "Z";
+
+document.body.append(ui.make("div", { class: "cards three" }, [["Power", "79.7M", "68.2M", "58.0M", "54.7M"], ["Kills", "859.0K", "687.6K", "672.3K", "616.5K"]].map(([title, ...v]) =>
+  ui.card("#", title, [["", now]], [ui.places([["Ashgrove", v[0]], ["Bram Holt", v[1]], ["Calloway", v[2]], ["Dunmere", v[3]]])]))));
+</script>
+</body>
+</html>

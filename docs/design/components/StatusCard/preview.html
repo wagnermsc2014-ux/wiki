@@ -1,0 +1,17 @@
+<!-- @dsCard group="Cards" height=256 -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><style>body { padding: 16px; }</style></head>
+<body>
+<script>
+const { ui, table } = KozCouncil;
+const now = new Date().toISOString().slice(0, 19) + "Z";
+
+document.body.append(ui.make("div", { class: "cards three" }, [
+  ui.card("#", "Members", [["", now]], ui.facts([["Members", "99"], ["Total power", "3.02B"]])),
+  ui.card("#", "Alliance Duel", [["", now]], ui.facts([["[KOZ] Chaos", "1.115B"], ["[ABC] Example", "785.07M"], ["Days closed", "2 of 6"]])),
+  ui.card("#", "Gold Mine", [["", now]], ui.facts([["Group A", ui.result(true)], ["Group B", ui.result(false)]]))
+]));
+</script>
+</body>
+</html>

@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="assets/koz-chaos-logo.png">
+<link rel="stylesheet" href="staff/tokens.css">
 <style>
 /* VOICE: a practical alliance field manual, plain and confident.
    IDEA: a war-council codex; heraldic banner on top, chapters as tabs below.
@@ -18,15 +19,12 @@
    COLOUR and TYPE: Modern Royal Purple palette, logo gold for highlights; Cinzel titles, Source Sans 3 body.
    LAYOUT: phone first; section button + wrapping page tabs; side list of sections on wide screens. */
 :root{color-scheme:light dark;
---bg:light-dark(#FAF9FC,#170E1A);--surface:light-dark(#F1EEF7,#241729);--line:light-dark(#DDD6EB,#3E2845);
---ink:light-dark(#181324,#F9F5FA);--mute:light-dark(#59506B,#B89EC0);
---primary:light-dark(#3B1F6B,#BB7AE6);--primary-hover:light-dark(#2B1552,#CC94F2);--on-primary:light-dark(#FFFFFF,#181324);
---link:light-dark(#3B1F6B,#CC94F2);
---tab:light-dark(#ECE7F5,#2E1E33);--tab-hover:light-dark(#DFD7EE,#3E2845);--tab-edge:light-dark(#8E84A6,#855F92);
---accent:light-dark(#3B1F6B,#D4A63A);--gold:#D4A63A;--col:1000px}
+/* Colors, sizes and widths come from staff/tokens.css, shared with the council. The names below map the wiki's own names onto them. */
+--surface:var(--panel);--primary:var(--accent);--primary-hover:var(--brand);--on-primary:var(--bg);
+--link:var(--accent);--tab:var(--tint);--tab-hover:var(--soft);--tab-edge:var(--edge)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--text-body)/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.15;text-wrap:balance;margin:1.6em 0 .5em}
 a{color:var(--link)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -37,38 +35,41 @@ html{scroll-padding-top:20px}
 <body>
 
 <style>
-.banner{position:relative;z-index:5;background:linear-gradient(180deg,#140a18,#2a1230);color:#fff7ef;min-height:150px;padding:20px clamp(20px,3.5vw,56px) 20px 176px;display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap}
+.banner{position:relative;z-index:5;background:linear-gradient(180deg,#140a18,#2a1230);color:#fff7ef;min-height:150px;padding:20px var(--gutter) 20px 176px;display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap}
 .banner .logo{position:absolute;left:24px;top:10px;height:130px;width:auto;filter:drop-shadow(0 6px 10px #0007)}
 .brand{flex:1 1 220px}
-.brand b{display:block;font:700 clamp(26px,3.6vw,40px)/1.05 Cinzel,Georgia,serif}
-.brand span{font-size:17px;opacity:.85}
-.brand .tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:6px;font-size:14px;opacity:1}
+.brand b{display:block;font:700 var(--text-banner)/1.05 Cinzel,Georgia,serif}
+.brand span{font-size:var(--text-body);opacity:.85}
+.brand .tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:6px;font-size:var(--text-small);opacity:1}
 .tr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;flex:none}
 .tr a{color:#fff7ef;font-weight:600;text-decoration:underline;text-decoration-color:#d4a63a;text-underline-offset:3px;padding:6px 0}
 .tr a[hidden]{display:none}
-.council{color:#1c1a19;background:#d4a63a;font:700 16px/1 "Source Sans 3",sans-serif;text-decoration:none;padding:10px 16px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center}
+.tr .area{margin-left:4px;padding-left:14px;border-left:1px solid var(--veil-edge)}
 .find{flex:0 1 300px;max-width:340px;display:flex}
-.find input{flex:1;font:16px "Source Sans 3",sans-serif;padding:11px 14px;border-radius:8px;border:0;background:#fff7ef;color:#1c1a19;min-height:44px}
+.find input{flex:1;font:var(--text-control) "Source Sans 3",sans-serif;padding:11px 14px;border-radius:8px;border:0;background:#fff7ef;color:#1c1a19;min-height:var(--height-touch)}
 </style>
 <header class="banner">
   <img class="logo" src="assets/koz-chaos-logo.png" alt="KOZ Chaos banner">
-  <div class="brand"><b>THE [KOZ] CHAOS WIKI</b><span>Top Lords &middot; Kingdom 127</span><span class="tr" id="tr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z"/></svg><a data-tl="es" lang="es" translate="no" href="#">Español</a><a data-tl="pt" lang="pt" translate="no" href="#">Português</a></span></div>
-  <a class="council" href="staff/">Council</a>
+  <div class="brand"><b>THE [KOZ] CHAOS WIKI</b><span>Top Lords &middot; Kingdom 127</span><span class="tr" id="tr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z"/></svg><a data-tl="es" lang="es" translate="no" href="#">Español</a><a data-tl="pt" lang="pt" translate="no" href="#">Português</a><a class="area" id="acct" href="staff/">R4/5 Sign In</a></span></div>
   <button class="sbtn" id="sbtn" type="button" aria-label="Search the guides" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
   <div class="find"><input id="q" type="search" placeholder="Search the guides" aria-label="Search the guides" autocomplete="off"><button class="sx" id="sx" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 </header>
 
 <style>
-.wrap{display:grid;grid-template-columns:270px minmax(0,1fr)}
-nav#nav{background:var(--surface);padding:28px 0 40px 14px;position:sticky;top:0;align-self:start;min-height:100vh;max-height:100vh;overflow:auto}
+.wrap{display:grid;grid-template-columns:var(--width-side) minmax(0,1fr)}
+nav#nav{background:var(--panel);border-right:1px solid var(--line);padding:24px 0 40px 12px;position:sticky;top:0;align-self:start;min-height:100vh;max-height:100vh;overflow:auto}
 .ic{width:34px;height:34px;flex:none;border-radius:9px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center}
 .ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sl a{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 12px;margin:2px 14px 2px 0;border-radius:10px;color:var(--ink);text-decoration:none;font:600 17px/1.25 "Source Sans 3",sans-serif;border:1px solid transparent}
 .sl a:hover{background:var(--tab-hover);color:var(--link);border-color:var(--tab-edge)}
-.sl a.on{background:var(--tab);color:var(--link);font-weight:700;box-shadow:inset 4px 0 0 var(--gold);border-color:var(--line)}
-#nav .sl a.on{background:var(--bg);margin-right:0;border-radius:10px 0 0 10px;border-color:var(--line);border-right-color:var(--bg)}
-#nav .sl a:hover:not(.on){background:var(--tab-hover)}
-main{padding:22px clamp(20px,3.5vw,56px) 72px;max-width:var(--col);box-sizing:content-box}
+main{padding:24px var(--gutter) 72px;max-width:var(--width-text);box-sizing:content-box}
+main h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* sidebar, the same as the council's: title font, no icons, current item tinted with a purple edge */
+.sl .ic{display:none}
+.sl a{min-height:var(--height-menu)!important;padding:0 12px!important;margin:0!important;gap:0!important;border:0!important;border-radius:var(--radius-control) 0 0 var(--radius-control)!important;font:700 var(--text-menu)/1.2 var(--font-title)!important;white-space:nowrap}
+.sl a:hover{background:var(--soft)!important;color:var(--accent)!important}
+.sl a.on{background:var(--tint)!important;color:var(--accent)!important;box-shadow:inset 4px 0 0 var(--accent)}
+.sl .grp{display:block;padding:0 12px 8px;color:var(--mute);font-size:var(--text-small);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 /* section button + page tabs */
 .pnav{margin:0 0 22px}
 .secwrap{position:relative;margin:0 0 10px}
@@ -81,28 +82,28 @@ main{padding:22px clamp(20px,3.5vw,56px) 72px;max-width:var(--col);box-sizing:co
 .secbtn .cv svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;transition:transform .15s}
 .secbtn[aria-expanded=true] .cv svg{transform:rotate(180deg)}
 .secbtn:hover{border-color:var(--primary);background:var(--tab-hover)}
-.ptabs{display:flex;flex-wrap:wrap;gap:8px}
-.ptabs a{display:inline-flex;align-items:center;min-height:42px;padding:8px 14px;border-radius:999px;border:1px solid var(--tab-edge);background:var(--tab);color:var(--ink);text-decoration:none;font:600 16px/1.2 "Source Sans 3",sans-serif}
-@media(min-width:861px){.ptabs{gap:6px}.ptabs a{min-height:34px;padding:5px 13px;background:transparent;border-color:var(--line);font-weight:400}}
-.ptabs a:hover{background:var(--tab-hover);border-color:var(--primary);color:var(--link)}
-.ptabs a.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:700}
-.ptabs a.on:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+.ptabs{display:flex;overflow-x:auto;scrollbar-width:none;border-bottom:3px solid var(--head)}
+.ptabs::-webkit-scrollbar{display:none}
+.ptabs a{flex:none;display:inline-flex;align-items:center;min-height:var(--height-touch);padding:0 12px;border-radius:var(--radius-control) var(--radius-control) 0 0;color:var(--mute);font:400 var(--text-body)/1.2 var(--font-text);text-decoration:none;white-space:nowrap}
+.ptabs a:hover{background:var(--soft);color:var(--accent)}
+.ptabs a.on{background:var(--tint);color:var(--accent);font-weight:700}
+.ptabs a:focus-visible{outline-offset:-3px}
+@media(min-width:861px){.ptabs{flex-wrap:wrap}.secwrap{margin:0}}
 /* content */
 .lead,.sec-text{max-width:none}
 .sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:40px;align-items:start;justify-content:start}
 .sec-fig{position:sticky;top:20px;margin:1em 0 0}
 .sec-fig img{display:block;width:100%;margin:0 0 14px}
-.notice{display:flex;flex-direction:column;gap:4px;margin:1em 0 1.6em;padding:22px 24px;border-radius:10px;border:2px dashed var(--gold);background:var(--surface);font-size:17px}
-.notice strong{font-family:Cinzel,Georgia,serif;color:var(--link)}.notice span{font-size:14px;color:var(--mute)}
+.notice{display:flex;flex-direction:column;gap:4px;margin:1em 0 1.6em;padding:14px 18px;border-radius:0 10px 10px 0;border-left:4px solid var(--accent);background:var(--soft);font-size:var(--text-body)}
+.notice strong{color:var(--ink)}.notice span{font-size:var(--text-small);color:var(--mute)}
 main img{cursor:zoom-in;max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
 .lb{position:fixed;inset:0;background:#120a20e6;display:none;align-items:center;justify-content:center;z-index:70;padding:16px;cursor:zoom-out}
 .lb.open{display:flex}.lb img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 8px 40px #0008}
 @media(max-width:1100px){.sec{grid-template-columns:minmax(0,1fr)}.sec-fig{position:static;max-width:440px}}
-main h1{font-size:32px;margin-top:.2em}
-main h2{font-size:22px;border-bottom:1px solid var(--line);padding-bottom:6px}
-main h3{font-size:17px;color:var(--link)}
+main h2{font:700 var(--text-section)/1.25 var(--font-text);border-bottom:1px solid var(--line);padding-bottom:6px}
+main h3{font:700 var(--text-body)/1.3 var(--font-text);color:var(--ink)}
 main ul,main ol{padding-left:1.3em}main li{margin:.35em 0}
-main blockquote{margin:1.2em 0;padding:14px 18px;background:var(--surface);border-left:4px solid var(--primary);border-radius:0 8px 8px 0}
+main blockquote{margin:1.2em 0;padding:14px 18px;background:var(--soft);border-left:4px solid var(--primary);border-radius:0 8px 8px 0}
 main blockquote p{margin:.3em 0}
 main ul.crown{list-style:none;padding-left:0;margin:.6em 0 1em}
 main ul.crown li{position:relative;padding-left:34px}
@@ -113,29 +114,39 @@ details.tier summary:hover{background:var(--tab-hover)}
 details.tier summary::-webkit-details-marker{display:none}
 details.tier summary::before{content:"\25B8";color:var(--accent);font-weight:700}
 details.tier[open] summary::before{content:"\25BE"}
-details.tier summary span{color:var(--mute);font-size:14px}
-details.tier table{margin:0;background:var(--bg)}
+details.tier summary span{color:var(--mute);font-size:var(--text-small)}
+details.tier table{margin:0}
 .shots{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px 20px;margin:.4em 0 1em}
-.shots ul{flex:1 1 300px;max-width:520px;margin:0}
+.shots ul{flex:1 1 300px;margin:0}
 .shots img{height:260px;width:auto;margin:0;flex:none}
-main table{border-collapse:collapse;width:100%;margin:1em 0;font-size:17px}
-main th,main td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
-main th{background:var(--surface);font-weight:700}
-.meta{color:var(--mute);font-size:14px;margin:-4px 0 18px}
-.suggest{margin-top:40px;padding:14px 18px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:14px}.suggest a{font-weight:700}
+main table{border-collapse:separate;border-spacing:0;width:auto;max-width:100%;margin:1em 0;font-size:var(--text-body);background:var(--table);border:1px solid var(--rule);border-radius:var(--radius-panel);overflow:hidden}
+main th,main td{border-bottom:1px solid var(--rule);padding:10px 12px;text-align:left;vertical-align:top}
+main th{background:var(--head);font-weight:700}
+main thead tr:last-child th{border-bottom:2px solid var(--accent)}
+main tbody tr:nth-child(even) td{background:var(--stripe)}
+main tbody tr:last-child td{border-bottom:0}
+.meta{color:var(--mute);font-size:var(--text-small);margin:-4px 0 18px}
+.suggest{margin-top:40px;padding:14px 18px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:var(--text-small)}.suggest a{font-weight:700}
 .pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);flex-wrap:wrap}
 .pager a{text-decoration:none;font-weight:600;padding:10px 0}.pager a:hover{text-decoration:underline}
 .hits a{display:block;padding:14px 8px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);border-radius:6px}
 .hits a:hover{background:var(--tab-hover)}
-.hits b{color:var(--link)}.hits small{display:block;color:var(--mute);font-size:14px}
+.hits b{color:var(--link)}.hits small{display:block;color:var(--mute);font-size:var(--text-small)}
 mark{background:#d4a63a55;color:inherit;padding:0 2px;border-radius:2px}
 .flash{animation:fl 1.6s ease-out}@keyframes fl{from{background:#d4a63a55}to{background:transparent}}
 .tA details{border:1px solid var(--line);border-radius:8px;margin:.6em 0;background:var(--surface)}
 .tA summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style:none;display:flex;gap:10px;align-items:baseline;min-height:44px}
 .tA summary:hover{background:var(--tab-hover)}
 .tA summary::-webkit-details-marker{display:none}.tA summary::before{content:"\25B8";color:var(--accent)}.tA details[open] summary::before{content:"\25BE"}
-.tA summary span{color:var(--mute);font-weight:400;font-size:14px}
+.tA summary span{color:var(--mute);font-weight:400;font-size:var(--text-small)}
 .tA ul{margin:0;padding:4px 16px 12px 34px;background:var(--bg)}.tA li{margin:.55em 0}
+@media(min-width:861px){
+ .banner{min-height:128px;padding:16px var(--gutter) 16px 150px}
+ .banner .logo{left:20px;top:8px;height:112px}
+ .tr svg{width:14px;height:14px}
+ .find{max-width:290px}.find input{padding:8px 12px}
+ main td,main th{padding:8px 10px}
+}
 @media(max-width:860px){
  .banner{min-height:96px;padding-left:calc(14px + 146px)}
  .banner .logo{left:14px;top:8px;height:136px}
@@ -144,12 +155,12 @@ mark{background:#d4a63a55;color:inherit;padding:0 2px;border-radius:2px}
  nav#nav{display:none}
  main{padding-top:24px}
  .secbtn{display:flex}
- .pnav{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px}
+ 
 }
 
 .sbtn,.sx{display:none}
-.worth{margin:1.2em 0;padding:14px 18px 14px 16px;border-radius:0 10px 10px 0;background:var(--surface);border-left:4px solid var(--gold)}
-.worth b.wk{display:flex;align-items:center;gap:8px;font:700 14px/1.2 "Source Sans 3",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.worth{margin:1.2em 0;padding:14px 18px 14px 16px;border-radius:0 10px 10px 0;background:var(--soft);border-left:4px solid var(--accent)}
+.worth b.wk{display:flex;align-items:center;gap:8px;font:700 var(--text-small)/1.2 "Source Sans 3",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
 .worth b.wk svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
 .worth p{margin:.2em 0}
 @media(max-width:600px){
@@ -165,10 +176,7 @@ mark{background:#d4a63a55;color:inherit;padding:0 2px;border-radius:2px}
  .banner.searching .find{display:flex;position:absolute;inset:0;z-index:6;align-items:center;gap:8px;padding:10px 12px;background:linear-gradient(180deg,#140a18,#2a1230)}
  .sx{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:10px;border:1px solid #fff7ef44;background:transparent;color:#fff7ef;cursor:pointer}
  main{padding-top:16px}
- .pnav{padding:8px}
- .ptabs{gap:6px;margin-top:8px}
- .ptabs a{min-height:36px;padding:5px 12px;font-weight:400}
- .ptabs a.on{font-weight:700}
+ .ptabs a{padding:0 12px;font-size:var(--text-control)}
 }
 @media(max-width:600px){.shots img{height:220px}details.tier .stack tr{padding-inline:12px}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:700}.stack td:empty{display:none}}
 </style>
@@ -216,21 +224,24 @@ const secOf = {}; for(const s of SECTIONS) for(const id of s.pages) secOf[id]=s;
 const order = SECTIONS.flatMap(s=>s.pages).map(id=>byId[id]).filter(Boolean);
 
 const main=document.getElementById('main'), q=document.getElementById('q');
-const listHTML = cur => SECTIONS.map(s=>`<a href="#${s.pages[0]}" class="${s===cur?'on':''}">${svg(s.icon)}${esc(s.name)}</a>`).join('');
+const officer = (()=>{try{return !!sessionStorage.getItem('koz-council-session')}catch(e){return false}})();
+document.getElementById('acct').textContent = officer ? 'Council' : 'R4/5 Sign In';
+const listHTML = cur => '<span class="grp">Main Menu</span>' + SECTIONS.map(s=>`<a href="#${s.pages[0]}" class="${s===cur?'on':''}">${esc(s.name)}</a>`).join('');
 
 function show(id, anchor){
   const p = byId[id] || byId['our-alliance'];
   const s = secOf[p.id];
   document.getElementById('sideList').innerHTML = listHTML(s);
-  const tabs = s.pages.length>1 ? `<div class="ptabs" role="navigation" aria-label="${esc(s.name)} pages">`+s.pages.map(x=>byId[x]).filter(Boolean).map(x=>`<a href="#${x.id}"${x.id===p.id?' class="on" aria-current="page"':''}>${esc(x.title)}</a>`).join('')+`</div>` : '';
+  const tabs = s.pages.length ? `<div class="ptabs" role="navigation" aria-label="${esc(s.name)} pages">`+s.pages.map(x=>byId[x]).filter(Boolean).map(x=>`<a href="#${x.id}"${x.id===p.id?' class="on" aria-current="page"':''}>${esc(x.title)}</a>`).join('')+`</div>` : '';
   const i = order.indexOf(p), prev = order[i-1], next = order[i+1];
   const fb = 'https://docs.google.com/forms/d/e/1FAIpQLScLEOwu2_LyK3XIfRDTo8jUiKvJo1eLNvR3f3y0ZY_DDXLsgA/viewform?usp=pp_url&entry.1902201322=' + encodeURIComponent(p.title);
-  main.innerHTML = `<div class="pnav"><div class="secwrap"><button class="secbtn" id="secbtn" aria-expanded="false" aria-controls="secdd">${svg(s.icon)}${esc(s.name)}<span class="cv">Sections<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="secdd" id="secdd" hidden><div class="sl">${listHTML(s)}</div></div></div>${tabs}</div>` + p.html +
+  main.innerHTML = `<div class="pnav"><div class="secwrap"><button class="secbtn" id="secbtn" aria-expanded="false" aria-controls="secdd">${esc(s.name)}<span class="cv">Menu<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="secdd" id="secdd" hidden><div class="sl">${listHTML(s)}</div></div></div>${tabs}</div>` + p.html +
     `<div class="suggest">Something wrong, missing, or unclear on this page? <a href="${fb}" target="_blank" rel="noopener">Suggest a change</a></div>` +
     `<div class="pager">${prev?`<a href="#${prev.id}">&larr; ${esc(prev.title)}</a>`:'<span></span>'}${next?`<a href="#${next.id}">${esc(next.title)} &rarr;</a>`:''}</div>`;
   main.querySelectorAll('a[href^="http"]').forEach(a=>{a.target='_blank';a.rel='noopener';});
   const h1 = main.querySelector('h1'); if(h1 && p.updated) h1.insertAdjacentHTML('afterend', `<p class="meta">Last updated ${fmtDate(p.updated)}</p>`);
   for(const t of main.querySelectorAll('table')) t.classList.add('stack');
+  const row = main.querySelector('.ptabs'), cur = row && row.querySelector('.on'); if(cur) row.scrollLeft = cur.offsetLeft - row.offsetLeft - 16;
   document.getElementById('secbtn').onclick = e=>{ e.stopPropagation(); toggleDD(); };
   document.title = p.title + ' | The KOZ Chaos Wiki';
   const el = anchor && document.getElementById(anchor);

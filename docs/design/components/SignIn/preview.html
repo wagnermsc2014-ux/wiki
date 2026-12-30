@@ -1,0 +1,17 @@
+<!-- @dsCard group="Page frame" height=360 -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><style>body { padding: 16px; }</style></head>
+<body>
+<script>
+const { ui, table } = KozCouncil;
+document.body.append(ui.make("form", { class: "card", onsubmit: e => e.preventDefault() }, [
+  ui.make("h1", {}, ["Sign in"]), ui.make("p", { class: "lead" }, ["Enter the council passphrase."]),
+  ui.make("div", { class: "field" }, [ui.make("label", { for: "pass" }, ["Passphrase"]), ui.make("div", { class: "secret" }, [ui.make("input", { id: "pass", type: "password" }), ui.make("button", { type: "button", "aria-label": "Show passphrase", id: "eye" }, [])])]),
+  ui.make("button", { class: "primary", type: "submit" }, ["Sign in"]), ui.make("a", { href: "#" }, ["Back to the wiki"])
+]));
+document.getElementById("eye").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+document.body.className = "gate"; document.body.style.minHeight = "0"; document.querySelector("form").style.width = "min(460px, 100%)";
+</script>
+</body>
+</html>

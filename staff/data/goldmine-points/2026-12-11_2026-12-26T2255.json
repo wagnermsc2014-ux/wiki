@@ -1,0 +1,23 @@
+{
+  "capturedAt": "2026-12-26T22:55:30-07:00",
+  "source": "In-game mail Gold Mine Conquest Battle Results, which lists KOZ only, read through iPhone Mirroring.",
+  "at": "2026-12-11T19:30:00Z",
+  "group": "B",
+  "highest": {
+    "total": {"name": "Vilkas", "points": 1059084},
+    "capture": {"name": "Vilkas", "points": 27120},
+    "gathering": {"name": "MayDay", "points": 25645},
+    "kill": {"name": "Vilkas", "points": 1023190}
+  },
+  "picked": ["Madbone", "TheMoi", "Bellatrix96", "Royal Heinous", "Danyxd", "CMD JR", "Queen Leila", "Oh Hi", "Synetos", "Slammyy", "tommyshark", "Filetofish", "MayDay", "MysticSanchez", "Kalabar", "Oshmosis27", "Bealthy Hitch", "igorfribeiroo", "Lisboa86", "CaptainJacksOF"],
+  "alternates": ["Shutbomb", "DudefromKS", "LoboOso", "Vilkas", "The Big Dill", "Gabriel Paulo", "SatanDaHora", "thisguyry"],
+  "members": [
+    {"name": "Vilkas", "points": 1059084},
+    {"name": "MayDay", "points": 1044495},
+    {"name": "CMD JR", "points": 923501},
+    {"name": "Filetofish", "points": 659091},
+    {"name": "Danyxd", "points": 606669},
+    {"name": "Queen Leila", "points": 423669},
+    {"name": "Kalabar", "points": 196521}
+  ]
+}

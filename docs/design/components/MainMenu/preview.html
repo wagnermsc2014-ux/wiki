@@ -1,0 +1,13 @@
+<!-- @dsCard group="Three levels of controls" height=270 -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><style>body {  }</style></head>
+<body>
+<script>
+const { ui, table } = KozCouncil;
+const menu = ui.menu([{ href: "#", label: "Dashboard" }, { href: "#", label: "Members", on: true }, { href: "#", label: "Events" }, { href: "#", label: "Captain's Log" }]);
+menu.style.cssText = "display: flex; width: var(--width-side); margin: 0; border-radius: 0";
+document.body.append(menu);
+</script>
+</body>
+</html>

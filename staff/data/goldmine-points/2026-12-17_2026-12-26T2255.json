@@ -1,0 +1,36 @@
+{
+  "capturedAt": "2026-12-26T22:55:18-07:00",
+  "source": "In-game mail Gold Mine Conquest Battle Results, which lists KOZ only, read through iPhone Mirroring. Cole亗 was listed as ColeP, the name at the time.",
+  "at": "2026-12-18T02:30:00Z",
+  "group": "A",
+  "highest": {
+    "total": {"name": "ChicagoJit", "points": 2860779},
+    "capture": {"name": "ChicagoJit", "points": 32550},
+    "gathering": {"name": "leon1217", "points": 7592},
+    "kill": {"name": "ChicagoJit", "points": 2826792}
+  },
+  "picked": ["ThreeTrees", "ChicoBlack", "leon1217", "Night Lord", "xaxabel", "ilorla", "ChicagoJit", "TechSean", "Danimals", "dudeman", "Eveline1", "KKenny", "XoloToxico", "Just4fun", "hermetica", "Mtn Ekul", "Slammyy", "Synetos", "BrunoZoka"],
+  "alternates": ["TakandTak", "Bullstar", "Widalijo", "Cole亗", "Forpils", "TheMoi", "KingJuBandz", "Strkr", "Jamesfli", "punkintaytay"],
+  "members": [
+    {"name": "ChicagoJit", "points": 2860779},
+    {"name": "ThreeTrees", "points": 1487186},
+    {"name": "ilorla", "points": 686240},
+    {"name": "dudeman", "points": 562938},
+    {"name": "Cole亗", "points": 518274},
+    {"name": "Night Lord", "points": 502911},
+    {"name": "Forpils", "points": 484188},
+    {"name": "leon1217", "points": 431676},
+    {"name": "xaxabel", "points": 393045},
+    {"name": "Just4fun", "points": 342258},
+    {"name": "Mtn Ekul", "points": 336487},
+    {"name": "KingJuBandz", "points": 290854},
+    {"name": "BrunoZoka", "points": 271054},
+    {"name": "Bullstar", "points": 248838},
+    {"name": "TakandTak", "points": 239138},
+    {"name": "Strkr", "points": 237381},
+    {"name": "Slammyy", "points": 146052},
+    {"name": "Eveline1", "points": 136371},
+    {"name": "ChicoBlack", "points": 126888},
+    {"name": "TechSean", "points": 113935}
+  ]
+}

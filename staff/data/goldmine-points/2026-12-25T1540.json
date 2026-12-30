@@ -1,0 +1,27 @@
+{
+  "capturedAt": "2026-12-25T15:40:00-07:00",
+  "source": "In-game mail Gold Mine Conquest Battle Results, which lists KOZ only, read through iPhone Mirroring. Jauk was listed as Jaukibruix Altair, the name at the time.",
+  "at": "2026-12-25T19:30:00Z",
+  "group": "B",
+  "highest": {
+    "total": {"name": "CMD JR", "points": 1283150},
+    "capture": {"name": "Slaytina", "points": 32790},
+    "gathering": {"name": "CMD JR", "points": 3688},
+    "kill": {"name": "CMD JR", "points": 1270102}
+  },
+  "members": [
+    {"name": "CMD JR", "points": 1283150},
+    {"name": "Vilkas", "points": 1174292},
+    {"name": "Jauk", "points": 821548},
+    {"name": "MjolnirHeim", "points": 690804},
+    {"name": "Oh Hi", "points": 668945},
+    {"name": "RandomLord", "points": 538730},
+    {"name": "amorin", "points": 536825},
+    {"name": "igorfribeiroo", "points": 510208},
+    {"name": "Slaytina", "points": 344145},
+    {"name": "sugey nohav", "points": 271831},
+    {"name": "Lord Peterson", "points": 265692},
+    {"name": "Neshaa", "points": 205654},
+    {"name": "DemonTime69", "points": 137231}
+  ]
+}

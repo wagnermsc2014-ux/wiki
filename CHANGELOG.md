@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Public wiki shell updated from the official wiki through v3.9.7: shared design values, menu and tabs, and the council sign-in line. The alliance favicon stays on the wiki and the council.
+- This copy keeps its council login, roster, weekly rewards, charts, and member data. Official council files from that release are in the repository beside that council.
 - Council charts use Recharts 2.15.4, the same library as seu-sorriso-agora, and animate for 1.2 seconds when the page loads. Long lists use TanStack Virtual 3.13.19.
 - The logged-in dashboard opens with the weekly VS ranking. Only listed places are shown.
 - The full alliance list is in the council. R5 is King and the banner offices stay highlighted after login, together with a named court rank, position, or honor. R3, R2, and R1 are members and cannot sign in.

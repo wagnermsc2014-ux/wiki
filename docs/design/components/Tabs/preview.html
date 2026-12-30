@@ -1,0 +1,11 @@
+<!-- @dsCard group="Three levels of controls" height=80 -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><style>body { padding: 16px; }</style></head>
+<body>
+<script>
+const { ui, table } = KozCouncil;
+document.body.append(ui.tabs("Events", ["Alliance Duel", "Gold Mine", "Vanguard Marshal", "World Boss"].map((label, i) => ({ href: "#", label, on: i === 0 }))));
+</script>
+</body>
+</html>

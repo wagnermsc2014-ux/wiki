@@ -1,0 +1,22 @@
+<!-- @dsCard group="Tables and values" height=420 -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><style>body { padding: 16px; }</style></head>
+<body>
+<script>
+const { ui, grid } = KozCouncil;
+const people = [["Ashgrove", "R5", 79.7e6, 26], ["Bram Holt", "R4", 68.2e6, 27], ["Calloway", "R4", 58e6, 24], ["Dunmere", "R3", 54.7e6, 23], ["Ember Vale", "R3", 41.3e6, 22], ["Fenwick", "R2", 33.9e6, 21]]
+  .map(([name, rank, power, castle]) => ({ name, rank, power, castle }));
+const cols = [
+  { key: "name", label: "Name", name: true, asc: true, value: m => m.name.toLowerCase(), cell: m => m.name },
+  { key: "rank", label: "Rank", group: true, value: m => m.rank, cell: m => ui.badge(m.rank), filter: ["R5", "R4", "R3", "R2"].map(r => ({ key: r, label: r, test: m => m.rank === r })) },
+  { key: "power", label: "Power", num: true, value: m => m.power, cell: m => (m.power / 1e6).toFixed(1) + "M" },
+  { key: "castle", label: "Castle", num: true, value: m => m.castle }
+];
+const captured = new Date(Date.now() - 864e5).toISOString().slice(0, 19) + "Z";
+
+document.body.append(grid.page("options", [grid.line(captured, [grid.title("6 members")]), grid.table({ key: "options", rows: people, cols, sort: ["power", -1] })]));
+setTimeout(() => { document.querySelector(".kebab").click(); document.querySelectorAll(".over input")[1].click(); }, 200);
+</script>
+</body>
+</html>

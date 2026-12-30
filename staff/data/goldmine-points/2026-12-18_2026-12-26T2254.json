@@ -1,0 +1,24 @@
+{
+  "capturedAt": "2026-12-26T22:54:51-07:00",
+  "source": "In-game mail Gold Mine Conquest Battle Results, which lists KOZ only, read through iPhone Mirroring. Jauk was listed as Jaukibruix Altair, the name at the time.",
+  "at": "2026-12-18T19:30:00Z",
+  "group": "B",
+  "highest": {
+    "total": {"name": "MayDay", "points": 1665096},
+    "capture": {"name": "RandomLord", "points": 34800},
+    "gathering": {"name": "MayDay", "points": 10534},
+    "kill": {"name": "MayDay", "points": 1631972}
+  },
+  "members": [
+    {"name": "MayDay", "points": 1665096},
+    {"name": "Iron Baron", "points": 1514415},
+    {"name": "Vilkas", "points": 857872},
+    {"name": "Oh Hi", "points": 664574},
+    {"name": "CMD JR", "points": 517709},
+    {"name": "RandomLord", "points": 509375},
+    {"name": "Gabriel Paulo", "points": 368181},
+    {"name": "Jauk", "points": 224690},
+    {"name": "Danyxd", "points": 162189},
+    {"name": "FearlessFalcon", "points": 160448}
+  ]
+}

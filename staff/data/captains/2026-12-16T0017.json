@@ -1,0 +1,26 @@
+{
+  "capturedAt": "2026-12-16T00:17:00-07:00",
+  "source": "In-game Alliance Log, Events tab, captain appointments only, read to the end of the log through iPhone Mirroring. Cole亗 was listed as ColeP, the name at the time. Jauk was listed as Jaukibruix Altair, the name at the time.",
+  "appointments": [
+    {"at":"2026-12-16T00:11:24Z","captain":"Forpils","by":"TechSean"},
+    {"at":"2026-12-15T00:31:43Z","captain":"KKenny","by":"TechSean"},
+    {"at":"2026-12-14T00:25:11Z","captain":"ChicagoJit","by":"ThreeTrees"},
+    {"at":"2026-12-13T03:38:12Z","captain":"Mtn Ekul","by":"ilorla"},
+    {"at":"2026-12-12T01:20:45Z","captain":"ilorla","by":"ThreeTrees"},
+    {"at":"2026-12-11T00:10:19Z","captain":"Just4fun","by":"ThreeTrees"},
+    {"at":"2026-12-10T00:08:19Z","captain":"Bullstar","by":"ThreeTrees"},
+    {"at":"2026-12-09T01:09:32Z","captain":"Synetos","by":"ThreeTrees"},
+    {"at":"2026-12-08T00:55:14Z","captain":"Mtn Ekul","by":"TechSean"},
+    {"at":"2026-12-07T00:22:56Z","captain":"Danimals","by":"TechSean"},
+    {"at":"2026-12-06T02:06:53Z","captain":"TakandTak","by":"ThreeTrees"},
+    {"at":"2026-12-05T00:11:19Z","captain":"xaxabel","by":"TechSean"},
+    {"at":"2026-12-04T00:07:07Z","captain":"KKenny","by":"TechSean"},
+    {"at":"2026-12-03T00:05:51Z","captain":"Jauk","by":"TechSean"},
+    {"at":"2026-12-02T00:33:49Z","captain":"Mtn Ekul","by":"TechSean"},
+    {"at":"2026-12-01T00:29:14Z","captain":"Queen Leila","by":"ThreeTrees"},
+    {"at":"2026-11-30T01:36:38Z","captain":"ChicagoJit","by":"ChicagoJit"},
+    {"at":"2026-11-29T00:09:15Z","captain":"Iron Baron","by":"ThreeTrees"},
+    {"at":"2026-11-28T00:44:07Z","captain":"Cole亗","by":"Cole亗"},
+    {"at":"2026-11-27T00:57:22Z","captain":"ilorla","by":"ilorla"}
+  ]
+}

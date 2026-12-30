@@ -1,0 +1,106 @@
+/* The council's design values: the one place a color, text size, space, corner or shadow is set.
+   app.css uses only these (the tests check). A pair is light, then dark. The comment says what each is for;
+   tools/build-design-system.cjs carries both into the Claude design system. Rules: docs/design/README.md */
+:root {
+  color-scheme: light dark;
+
+  /* Grounds */
+  --bg: light-dark(#faf8f4, #151314); /* Page background, open lists and pop-up boxes. */
+  --panel: light-dark(#f1ede5, #221e20); /* The sidebar and the sign-in box. */
+  --table: light-dark(#ffffff, #211b2c); /* Table rows, and the inside of a dashboard card. */
+  --stripe: light-dark(#f4effc, #2b2339); /* Every second row of a table or card. */
+  --head: light-dark(#cbb8ec, #4a3a68); /* Table and card headers, with an accent line under them. Also the line under the page tabs. */
+  --rule: light-dark(#d6cae9, #4c3f62); /* Lines inside and around a table or card. */
+  --soft: light-dark(#eee7fa, #2a2239); /* Callouts, and the menu item, tab or list item under the pointer. */
+  --tint: light-dark(#e4d9f7, #392a56); /* What is chosen: the menu item, tab or filter. Also a pinned row, the row under the pointer and a rank badge. */
+  --week: light-dark(#d9caf3, #45346a); /* An open week or group row in a table. A closed one is soft. */
+  --control: light-dark(#ffffff, #332d30); /* Fill of table controls at rest. */
+
+  /* Text and lines */
+  --ink: light-dark(#2b2725, #cdc4b9); /* Body text on any ground. */
+  --mute: light-dark(#68615a, #a39b92); /* Dates, notes, labels and missing values. */
+  --line: light-dark(#ddd5c7, #4a4245); /* Quiet dividers outside tables and cards. */
+  --edge: light-dark(#8e8372, #82777b); /* Borders of controls, inputs and pop-up boxes. */
+
+  /* Purple: the council's own color */
+  --brand: #3b1f6b; /* Main button, checkboxes and the foot of the banner. Same in light and dark. */
+  --accent: light-dark(#5a2f9e, #c4a6f5); /* Links, the current tab, the sorted column, chosen controls and the focus ring on a page. */
+  --on-brand: #fff7ef; /* Text on brand and banner-top. */
+  --banner-top: #2a1450; /* Top of the banner, fading down to brand. */
+  --veil-edge: #ffffff66; /* Border of a button on the banner. */
+
+  /* Gold: attention, and the R5 */
+  --gold: #b98d3e; /* The focus ring on the banner, and the outline of the R5 and Top badges. */
+  --gold-bg: light-dark(#f0e3c6, #352a17); /* Fill behind a value that needs a look, such as a last login of a day or more. */
+  --gold-ink: light-dark(#74500f, #dcb877); /* Text on gold-bg. */
+
+  /* Results and errors */
+  --good: light-dark(#1f6b3a, #8dcea8); /* WIN, and the higher of two totals. */
+  --bad: light-dark(#b02a23, #ee8f88); /* LOSS. */
+  --error: light-dark(#6e2222, #f0c2c2); /* Error text, and text on error-bg. */
+  --error-bg: light-dark(#fdecea, #3a2224); /* Fill of an error message and the Inactive badge. */
+
+  /* Type. Computer sizes; phones and tablets keep the larger ones at the end of this file. */
+  --font-title: Cinzel, Georgia, serif; /* Banner, sidebar menu and guide headings only. */
+  --font-text: "Source Sans 3", system-ui, sans-serif; /* Everything else. */
+  --text-mark: 10px; /* Only the i in an info icon and the sort arrow. */
+  --text-small: 12px; /* Dates, badges, sort arrows and notes under a heading. */
+  --text-control: 14px; /* Table controls, inputs, name lists, and tables on a phone. */
+  --text-body: 14.5px; /* Body text, tables and tabs. */
+  --text-menu: 16px; /* The sidebar menu, in the title font. */
+  --text-card: 15.5px; /* Card titles. */
+  --text-heading: 18px; /* A table or section title inside a page, in the text font. */
+  --text-section: 19px; /* A section heading in a guide page. */
+  --text-title: 27px; /* The page title. */
+  --text-banner: clamp(22px, 3vw, 34px); /* The site name in the banner. */
+
+  /* Space */
+  --space-4: 4px; /* Between a label and its field, and between tabs. */
+  --space-8: 8px; /* Between controls, and inside small ones. */
+  --space-row: 7px; /* Above and below a table cell, and a line in a card. */
+  --space-10: 10px; /* Sides of a table cell. */
+  --space-12: 12px; /* Inside a control, and under the line of controls. */
+  --space-16: 16px; /* Sides of a table cell, inside pop-up boxes, and under a page title. */
+  --space-24: 24px; /* Between cards, and at the sides of a card. */
+  --space-40: 40px; /* Above a section, and at the foot of a page. */
+  --gutter: clamp(16px, 2.2vw, 40px); /* Page sides. The menu and banner use it too, so they line up. */
+
+  /* Control heights */
+  --height-control: 32px; /* Table controls. */
+  --height-touch: 38px; /* Tabs, inputs and buttons outside a table. */
+  --height-menu: 38px; /* A sidebar item. */
+  --width-side: 220px; /* The sidebar, the same in every area. */
+  --width-page: 1200px; /* The widest the page content gets. */
+  --width-text: 920px; /* The widest a guide page gets: its tabs, text, callouts and images share one edge. */
+
+  /* Corners */
+  --radius-small: 6px; /* List items and highlighted values. */
+  --radius-control: 8px; /* Buttons, dropdowns and inputs. */
+  --radius-panel: 12px; /* Tables, cards, open lists and messages. */
+  --radius-pill: 99px; /* Badges only. */
+
+  /* Shadows: only things that float above the page */
+  --shadow-float: 0 14px 34px #0005; /* Open lists and pop-up boxes. */
+  --shadow-crest: 0 6px 10px #0007; /* The crest in the banner. */
+}
+/* Phones and tablets: larger text and touch targets */
+@media (max-width: 860px) {
+  :root {
+    --text-small: 14px;
+    --text-control: 16px;
+    --text-body: 17px;
+    --text-menu: 19px;
+    --text-card: 18px;
+    --text-heading: 21px;
+    --text-section: 22px;
+    --text-title: 32px;
+    --text-banner: clamp(26px, 3.6vw, 40px);
+    --height-control: 38px;
+    --height-touch: 44px;
+    --height-menu: 44px;
+    --space-row: 8px;
+  }
+}
+@media (max-width: 600px) {
+  :root { --text-title: 26px; --text-banner: clamp(16px, 4.9vw, 20px); }
+}

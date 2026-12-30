@@ -1,0 +1,33 @@
+<!-- @dsCard height=320 -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><style>
+body { margin: 0; background: var(--bg); }
+.cover { position: relative; width: 960px; height: 320px; overflow: hidden; }
+.cover svg { position: absolute; inset: 0; }
+.name { position: absolute; left: 40px; bottom: 40px; width: 420px; }
+.name b { display: block; font: 700 84px/.95 var(--font-title); color: var(--ink); }
+.name span { display: block; margin-top: 16px; font: 400 14px/1.35 var(--font-text); color: var(--mute); }
+.brand { fill: var(--brand); } .on { fill: var(--accent); } .gold { fill: var(--gold); } .tint { fill: var(--tint); }
+.sg { stroke: var(--gold); } .sb { stroke: var(--brand); } .sa { stroke: var(--accent); } .so { stroke: var(--bg); }
+.ch { fill: none; stroke-width: 8; }
+</style></head>
+<body>
+<div class="cover">
+<!-- Blocks: brand 80x240, accent 80x280, gold 80x144, tint 80x192, brand 80x120.
+     Arrangement: pennants of uneven length hung from one rod, bleeding off the top right.
+     Pattern: chevrons, for the crest, which is itself a hanging banner with pointed tails.
+     Scales: 80 wide with space-16 between, chevrons at a space-24 pitch, square corners like the crest. -->
+<svg viewBox="0 0 960 320" aria-hidden="true">
+<defs><clipPath id="p488"><path d="M488 0h80v320h-80z"/></clipPath><clipPath id="p584"><path d="M584 0h80v320h-80z"/></clipPath><clipPath id="p680"><path d="M680 0h80v320h-80z"/></clipPath><clipPath id="p776"><path d="M776 0h80v320h-80z"/></clipPath></defs>
+<path class="brand" d="M488 0h80v200l-40 40l-40-40z"/><path class="ch sg" clip-path="url(#p488)" d="M488 112l40 40l40-40M488 136l40 40l40-40"/>
+<path class="gold" d="M584 0h80v104l-40 40l-40-40z"/><path class="ch sb" clip-path="url(#p584)" d="M584 48l40 40l40-40"/>
+<path class="on" d="M680 0h80v240l-40 40l-40-40z"/><path class="ch so" clip-path="url(#p680)" d="M680 72l40 40l40-40M680 96l40 40l40-40M680 120l40 40l40-40"/>
+<path class="tint" d="M776 0h80v152l-40 40l-40-40z"/><path class="ch sa" clip-path="url(#p776)" d="M776 80l40 40l40-40"/>
+<path class="brand" d="M872 0h80v80l-40 40l-40-40z"/>
+<path class="gold" d="M480 16h480v8h-480z"/>
+</svg>
+<p class="name" style="margin:0"><b>KOZ<br>Council</b><span>A leadership site for the R4s and R5 of [KOZ] Chaos, Kingdom 127.</span></p>
+</div>
+</body>
+</html>

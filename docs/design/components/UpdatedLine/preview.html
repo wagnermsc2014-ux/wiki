@@ -1,0 +1,12 @@
+<!-- @dsCard group="Page frame" height=80 -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><style>body { padding: 16px; }</style></head>
+<body>
+<script>
+const { ui, table } = KozCouncil;
+document.body.append(ui.updated([["Power, kills, donations:", new Date().toISOString().slice(0, 19) + "Z"], ["Rank, castle, login:", new Date(Date.now() - 864e5).toISOString().slice(0, 19) + "Z"]]));
+document.querySelector(".updated").style.textAlign = "left";
+</script>
+</body>
+</html>

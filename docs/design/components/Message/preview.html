@@ -1,0 +1,11 @@
+<!-- @dsCard group="Page frame" height=144 -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><style>body { padding: 16px; }</style></head>
+<body>
+<script>
+const { ui, table } = KozCouncil;
+document.body.append(ui.make("div", { class: "alert err", role: "alert" }, ["That passphrase is wrong."]), ui.missing("The member data could not be loaded. Reload the page to try again."));
+</script>
+</body>
+</html>

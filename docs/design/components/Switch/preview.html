@@ -1,0 +1,14 @@
+<!-- @dsCard group="Three levels of controls" height=70 -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><style>body { padding: 16px; }</style></head>
+<body>
+<script>
+const { ui, table } = KozCouncil;
+function draw(now) {
+  document.body.replaceChildren(ui.switcher("Alliance", ["[KOZ]", "[ABC]"].map(label => ({ key: label, label, on: label === now, click: () => draw(label) }))));
+}
+draw("[KOZ]");
+</script>
+</body>
+</html>

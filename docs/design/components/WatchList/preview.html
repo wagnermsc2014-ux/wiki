@@ -1,0 +1,16 @@
+<!-- @dsCard group="Cards" height=331 -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><style>body { padding: 16px; }</style></head>
+<body>
+<script>
+const { ui, table } = KozCouncil;
+const now = new Date().toISOString().slice(0, 19) + "Z";
+
+document.body.append(ui.make("div", { class: "cards three" }, [
+  ui.card("#", "No Duel points", [["", now]], [ui.watch("#", "Mon", ["Fenwick", "Ember Vale"]), ui.watch("#", "Tue (partial)", ["Ashgrove", "Bram Holt", "Calloway", "Dunmere", "Ember Vale", "Fenwick", "Garrow", "Hale", "Ivers", "Juno"])]),
+  ui.card("#", "Days offline", [["", now]], [ui.watch("#", "Offline 1 day", ["Fenwick"]), ui.watch("#", "Offline 2 days", []), ui.watch("#", "Offline 3 days or more", [])])
+]));
+</script>
+</body>
+</html>

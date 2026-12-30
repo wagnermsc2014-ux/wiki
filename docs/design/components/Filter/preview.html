@@ -1,0 +1,16 @@
+<!-- @dsCard group="Three levels of controls" height=260 -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><style>body { padding: 16px; }</style></head>
+<body>
+<script>
+const { ui, table } = KozCouncil;
+const ranks = [{ key: "", label: "All", count: 99 }, { key: "R5", label: "R5", count: 1 }, { key: "R4", label: "R4", count: 10 }, { key: "R3", label: "R3", count: 22 }];
+const open = ui.dropdown({ id: "a", label: "Rank", filter: true, value: "R4", options: ranks, pick() {} });
+const row = ui.make("div", { class: "filters" }, [open, ui.dropdown({ id: "b", label: "Turns", filter: true, value: "", options: [{ key: "", label: "All" }, { key: "had", label: "Had a turn" }], pick() {} })]);
+document.body.append(row);
+open.querySelector("button").click();
+document.activeElement.blur();
+</script>
+</body>
+</html>

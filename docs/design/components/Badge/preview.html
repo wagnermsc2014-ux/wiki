@@ -1,0 +1,12 @@
+<!-- @dsCard group="Tables and values" height=66 -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><style>body { padding: 16px; }</style></head>
+<body>
+<script>
+const { ui, table } = KozCouncil;
+const all = ui.make("div", { style: "display:flex;flex-wrap:wrap;gap:8px" }, ["R5", "R4", "R3", "R2", "R1"].map(r => ui.badge(r)).concat([ui.badge("tier-top", "Top"), ui.badge("tier-active", "Truly active"), ui.badge("tier-engaged", "Engaged"), ui.badge("tier-coasting", "Coasting"), ui.badge("tier-inactive", "Inactive")]));
+document.body.append(all);
+</script>
+</body>
+</html>
